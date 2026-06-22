@@ -1,0 +1,2546 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScooterEase PRO - Rental Management & Calendar</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- html2pdf.js CDN untuk fitur konversi HTML ke PDF berkualitas tinggi -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Menyembunyikan scrollbar untuk estetika mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Penataan khusus agar sticky left column pada grid scheduler bekerja dengan sempurna */
+        .sticky-left {
+            position: sticky;
+            left: 0;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-800 flex justify-center min-h-screen antialiased">
+
+    
+    <!-- KONTEN INVOICE PUBLIK STANDALONE (Hanya tampil jika membuka tautan share invoice khusus) -->
+    <div id="public-invoice-wrapper" class="w-full max-w-lg bg-white min-h-screen p-6 md:p-8 shadow-2xl hidden flex-col justify-between">
+        <div id="invoice-pdf-content" class="bg-white p-2">
+            <!-- Header Invoice -->
+            <div class="flex justify-between items-start border-b border-slate-100 pb-5">
+                <div>
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <div class="p-1.5 bg-indigo-600 text-white rounded-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-black text-slate-800 tracking-tight">ScooterEase PRO</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-semibold">Jalan Raya Seminyak No. 12C, Kuta, Bali</p>
+                    <p class="text-[9px] text-slate-400">Telp: +62 812-3456-7890 | info@scooterease.com</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-100 px-2 py-0.5 rounded-full font-black uppercase" id="pub-inv-status">Lunas</span>
+                    <h2 class="text-base font-black text-slate-800 mt-2">INVOICE SEWA</h2>
+                    <p class="text-[10px] text-indigo-600 font-extrabold" id="pub-inv-no">#INV-2026-0001</p>
+                </div>
+            </div>
+
+            <!-- Detail Pihak Terkait -->
+            <div class="grid grid-cols-2 gap-4 py-5 text-[10px] border-b border-slate-50">
+                <div>
+                    <span class="block text-slate-400 font-bold uppercase tracking-wider mb-1">Ditujukan Kepada:</span>
+                    <p class="text-xs font-black text-slate-800" id="pub-inv-cust-name">Megan (Turis Prancis)</p>
+                    <p class="text-slate-500 font-semibold" id="pub-inv-cust-phone">+63 812345678</p>
+                </div>
+                <div class="text-right">
+                    <span class="block text-slate-400 font-bold uppercase tracking-wider mb-1">Rincian Transaksi:</span>
+                    <p class="text-slate-500 font-medium">Tanggal Sewa: <span class="font-bold text-slate-800" id="pub-inv-date-start">2026-06-21</span></p>
+                    <p class="text-slate-500 font-medium">Tanggal Kembali: <span class="font-bold text-slate-800" id="pub-inv-date-end">2026-06-24</span></p>
+                    <p class="text-slate-500 font-medium">Metode Pembayaran: <span class="font-bold text-slate-800" id="pub-inv-paymethod">Transfer</span></p>
+                </div>
+            </div>
+
+            <!-- Tabel Rincian Harga -->
+            <div class="py-5">
+                <span class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Daftar Biaya Sewa</span>
+                <table class="w-full text-[10px] text-left">
+                    <thead>
+                        <tr class="border-b border-slate-100 text-slate-400 font-black">
+                            <th class="pb-2">Deskripsi Layanan</th>
+                            <th class="pb-2 text-center">Durasi</th>
+                            <th class="pb-2 text-right">Harga/Hari</th>
+                            <th class="pb-2 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pub-inv-table-body">
+                        <!-- Baris Data Biaya Dimasukkan Dinamis -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Total Biaya & Deposit Jaminan -->
+            <div class="bg-slate-50 p-4 rounded-2xl space-y-2 border border-slate-100">
+                <div class="flex justify-between text-[10px] text-slate-500">
+                    <span>Subtotal Biaya Sewa Unit:</span>
+                    <span class="font-bold text-slate-800" id="pub-inv-calc-base">Rp 240.000</span>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-500">
+                    <span>Layanan Tambahan (Aksesoris Add-on):</span>
+                    <span class="font-bold text-slate-800" id="pub-inv-calc-addon">Rp 45.000</span>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-500 pb-2 border-b border-slate-200">
+                    <span>Uang Deposit Jaminan (Dikembalikan):</span>
+                    <span class="font-bold text-slate-800" id="pub-inv-calc-deposit">Rp 100.000</span>
+                </div>
+                <div class="flex justify-between text-xs font-black text-indigo-950 pt-1">
+                    <span>Total Pembayaran (Termasuk Deposit):</span>
+                    <span class="text-sm text-indigo-600 font-black" id="pub-inv-calc-total">Rp 385.000</span>
+                </div>
+            </div>
+
+            <!-- Catatan Pengembalian & Garansi -->
+            <div class="mt-6 text-[8px] text-slate-400 space-y-1 leading-relaxed">
+                <p class="font-bold text-slate-500 uppercase tracking-wider">Syarat & Ketentuan Rental:</p>
+                <p>1. Helm wajib selalu digunakan selama berkendara demi keselamatan.</p>
+                <p>2. Pengembalian unit wajib di waktu yang ditentukan. Keterlambatan dikenakan denda sesuai tarif berlaku.</p>
+                <p>3. Uang deposit jaminan akan ditransfer kembali secara penuh setelah motor dicek dalam kondisi aman tanpa lecet baru.</p>
+            </div>
+
+            <!-- Tanda Tangan Virtual -->
+            <div class="flex justify-between items-center pt-8 mt-6 border-t border-slate-100">
+                <div class="text-center text-[9px] text-slate-400">
+                    <p class="mb-8">Penerima Motor,</p>
+                    <div class="w-20 border-b border-slate-300 mx-auto"></div>
+                    <p class="mt-1 font-bold text-slate-700" id="pub-inv-sign-cust">Megan</p>
+                </div>
+                <div class="text-center text-[9px] text-slate-400">
+                    <p class="mb-8">Hormat Kami, Owner</p>
+                    <div class="w-20 border-b border-slate-300 mx-auto"></div>
+                    <p class="mt-1 font-bold text-indigo-600">ScooterEase PRO</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi Publik -->
+        <div class="mt-8 flex gap-2 no-print">
+            <button onclick="downloadInvoicePDF()" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-2xl shadow-lg transition-colors flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                Unduh Nota PDF
+            </button>
+            <button id="pub-inv-back-app-btn" onclick="exitPublicInvoiceMode()" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-2xl transition-colors">
+                Kembali ke App
+            </button>
+        </div>
+    </div>
+
+    <div id="main-app-container" class="w-full max-w-md bg-slate-50 min-h-screen flex flex-col justify-between shadow-2xl relative border-x border-slate-800 pb-24 overflow-x-hidden">
+        
+        <!-- Header Sticky -->
+        <header class="sticky top-0 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-3 z-30 flex justify-between items-center shadow-sm">
+            <div class="flex items-center gap-2">
+                <div class="p-2 bg-indigo-600 text-white rounded-xl shadow-lg shadow-indigo-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-sm font-extrabold text-slate-800 tracking-tight">ScooterEase <span class="text-indigo-600 text-[10px] font-black uppercase bg-indigo-50 px-1.5 py-0.5 rounded ml-1">PRO</span></h1>
+                    <p class="text-[9px] text-slate-400 font-bold">Armada 200+ & Vendor Split</p>
+                </div>
+            </div>
+            
+            <!-- Selektor Peran Instan untuk Demo -->
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-full text-[10px]">
+                <button onclick="switchRole('staff')" id="role-staff-btn" class="px-2 py-1 rounded-full font-bold transition-all duration-300 bg-white text-slate-800 shadow-sm">
+                    Staf
+                </button>
+                <button onclick="switchRole('owner')" id="role-owner-btn" class="px-2 py-1 rounded-full font-bold transition-all duration-300 text-slate-500">
+                    Owner
+                </button>
+            </div>
+        </header>
+
+        <!-- Sistem Notifikasi Toast -->
+        <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 transform translate-y-[-100px] opacity-0 transition-all duration-300 ease-out max-w-xs w-[90%] px-4 pointer-events-none">
+            <div id="toast-content" class="bg-slate-900 text-white text-xs py-3 px-4 rounded-xl shadow-xl flex items-center gap-2 font-medium">
+                <svg class="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span id="toast-msg">Transaksi Berhasil!</span>
+            </div>
+        </div>
+
+        <!-- Area Konten Utama -->
+        <main class="flex-1 overflow-y-auto px-4 py-4 space-y-4" id="main-content">
+            
+            <!-- ================= VIEW 1: DASHBOARD ================= -->
+            <div id="view-dashboard" class="space-y-4">
+                
+                <!-- Banner Selamat Datang -->
+                <div class="bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white p-5 rounded-3xl shadow-xl relative overflow-hidden">
+                    <div class="absolute -right-4 -bottom-4 opacity-10">
+                        <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
+                    </div>
+                    <span class="text-[9px] bg-indigo-500/30 text-indigo-300 font-extrabold tracking-widest uppercase px-2.5 py-1 rounded-full">Sistem Terintegrasi</span>
+                    <h2 class="text-xl font-black mt-2" id="greeting-name">Halo, Tim Lapangan!</h2>
+                    <p class="text-xs text-slate-300 mt-1">Status armada rental real-time hari ini.</p>
+                    
+                    <!-- Metrik Armada Real-time -->
+                    <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-slate-800">
+                        <div class="text-center">
+                            <span class="block text-[9px] text-slate-400 uppercase font-black">Ready</span>
+                            <span class="text-base font-extrabold text-emerald-400" id="stat-ready">0</span>
+                        </div>
+                        <div class="text-center border-x border-slate-800">
+                            <span class="block text-[9px] text-slate-400 uppercase font-black">Disewa</span>
+                            <span class="text-base font-extrabold text-amber-400" id="stat-rented">0</span>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-[9px] text-slate-400 uppercase font-black">Servis</span>
+                            <span class="text-base font-extrabold text-rose-400" id="stat-maintenance">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Keuangan (Hanya Tampil untuk Owner) -->
+                <div id="owner-summary-card" class="bg-white border border-indigo-50 rounded-3xl p-4 shadow-sm hidden space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-black text-indigo-950 uppercase tracking-wider">Metrik Finansial Bulan Ini</span>
+                        <span class="bg-indigo-100 text-indigo-800 text-[9px] px-2 py-0.5 rounded-full font-bold">Owner Mode</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-slate-50 p-2.5 rounded-2xl">
+                            <p class="text-[9px] text-slate-400 font-bold">Kotor (Omset)</p>
+                            <p class="text-sm font-extrabold text-slate-800 mt-0.5" id="dash-total-income">Rp 0</p>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-2xl">
+                            <p class="text-[9px] text-slate-400 font-bold">Setor ke Vendor</p>
+                            <p class="text-sm font-extrabold text-rose-600 mt-0.5" id="dash-vendor-payout">Rp 0</p>
+                        </div>
+                    </div>
+                    <div class="bg-indigo-50/50 p-3 rounded-2xl flex justify-between items-center">
+                        <div>
+                            <span class="text-[10px] font-bold text-indigo-900 block">Laba Bersih Pak Made:</span>
+                            <span class="text-xs text-slate-400">Termasuk add-on penuh</span>
+                        </div>
+                        <span class="text-base font-black text-indigo-700" id="dash-net-profit">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Blok Aksi Cepat -->
+                <div class="space-y-2">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Aksi Cepat</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openCheckoutModal()" class="flex items-center gap-3 bg-white p-3.5 rounded-2xl border border-slate-150 shadow-sm active:scale-95 transition-transform text-left">
+                            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                            </div>
+                            <div>
+                                <span class="block text-xs font-bold text-slate-800">Check-out</span>
+                                <span class="text-[9px] text-slate-400">Buat Rental Baru</span>
+                            </div>
+                        </button>
+                        <button onclick="switchTab('calendar')" class="flex items-center gap-3 bg-white p-3.5 rounded-2xl border border-slate-150 shadow-sm active:scale-95 transition-transform text-left">
+                            <div class="p-2 bg-amber-50 text-amber-600 rounded-xl">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <div>
+                                <span class="block text-xs font-bold text-slate-800">Cek Kalender</span>
+                                <span class="text-[9px] text-slate-400">Jadwal & Booking</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daftar Sewa Aktif Harian -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sewa Aktif Hari Ini</h3>
+                        <button onclick="switchTab('rentals')" class="text-xs text-indigo-600 font-bold hover:underline">Lihat Log</button>
+                    </div>
+                    <div id="quick-rentals-container" class="space-y-2.5">
+                        <!-- Disisipkan Dinamis -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW 2: CALENDAR ================= -->
+            <div id="view-calendar" class="space-y-4 hidden">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-black text-slate-800">Penjadwalan Armada</h2>
+                        <p class="text-xs text-slate-400">Pantau booking & bentrok untuk 200+ motor</p>
+                    </div>
+                </div>
+
+                <!-- Mode Switcher: Day, Week, Month -->
+                <div class="flex bg-slate-100 p-1 rounded-2xl border border-slate-200">
+                    <button id="cal-mode-day" onclick="switchCalendarMode('day')" class="flex-1 py-1.5 text-center text-xs font-bold rounded-xl text-slate-500 transition-all">
+                        Day
+                    </button>
+                    <button id="cal-mode-week" onclick="switchCalendarMode('week')" class="flex-1 py-1.5 text-center text-xs font-bold rounded-xl text-slate-500 transition-all">
+                        Week
+                    </button>
+                    <button id="cal-mode-month" onclick="switchCalendarMode('month')" class="flex-1 py-1.5 text-center text-xs font-black rounded-xl bg-white text-indigo-600 shadow-sm transition-all">
+                        Month
+                    </button>
+                </div>
+
+                <!-- Search & Navigation Panel -->
+                <div class="flex flex-col gap-2 bg-white p-3.5 rounded-3xl border border-slate-150 shadow-sm">
+                    <div class="flex justify-between items-center">
+                        <button onclick="navigateCalendar(-1)" class="p-2 bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                        </button>
+                        <span id="calendar-header-label" class="text-xs font-black text-slate-800 uppercase tracking-widest text-center">Juni 2026</span>
+                        <button onclick="navigateCalendar(1)" class="p-2 bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Kolom pencarian unit khusus untuk Scheduler -->
+                    <div id="scheduler-search-box" class="relative hidden mt-1">
+                        <input type="text" id="cal-search-input" oninput="renderCalendar()" placeholder="Cari pelat atau tipe motor..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div class="absolute left-2.5 top-2.5 text-slate-400">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kontainer Kalender Tradisional (Month View) -->
+                <div id="month-view-container" class="bg-white p-4 rounded-3xl border border-slate-150 shadow-sm space-y-4">
+                    <!-- Label Hari -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400">
+                        <span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span><span>M</span>
+                    </div>
+                    <!-- Hari-hari dalam sebulan -->
+                    <div id="calendar-days-grid" class="grid grid-cols-7 gap-1 text-center text-xs">
+                        <!-- Disisipkan Dinamis -->
+                    </div>
+                </div>
+
+                <!-- Kontainer Gantt Scheduler (Week & Day Views) -->
+                <div id="scheduler-view-container" class="bg-white rounded-3xl border border-slate-150 shadow-sm overflow-hidden hidden">
+                    <div class="overflow-x-auto no-scrollbar" id="scheduler-scroll-area">
+                        <div class="min-w-[600px] flex flex-col" id="scheduler-grid-canvas">
+                            <!-- Header Grid & Baris data motor disisipkan dinamis -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detail Harian Breakdown (Tetap berguna di bawah kalender) -->
+                <div class="bg-indigo-950 text-white p-4 rounded-3xl shadow-sm space-y-2">
+                    <div class="flex justify-between items-center border-b border-indigo-900 pb-2">
+                        <span class="text-xs font-black text-indigo-300 uppercase tracking-wider" id="calendar-selected-label">Detail Tanggal: 22 Juni 2026</span>
+                        <span class="text-[9px] bg-emerald-500/30 text-emerald-300 font-extrabold px-2 py-0.5 rounded-full" id="calendar-avail-count">0 Tersedia</span>
+                    </div>
+                    <div id="calendar-day-rentals-list" class="space-y-2 max-h-48 overflow-y-auto no-scrollbar pt-1">
+                        <!-- Daftar booking hari terpilih secara dinamis -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW 3: SCOOTERS (CRUD) ================= -->
+            <div id="view-scooters" class="space-y-4 hidden">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-black text-slate-800">Daftar Armada</h2>
+                        <p class="text-xs text-slate-400">Kelola unit motor, harga, & kepemilikan vendor</p>
+                    </div>
+                    <button onclick="openAddScooterModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all shadow-md shadow-indigo-100">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg>
+                        Tambah Unit
+                    </button>
+                </div>
+
+                <!-- Pencarian dan Filter -->
+                <div class="space-y-2">
+                    <input type="text" id="scooter-search-input" oninput="renderScooterTab()" placeholder="Cari Pelat, Model, atau Vendor..." class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+                    
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                        <button onclick="filterScooterOwnership('all')" id="scooter-filter-all" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white shadow-sm flex-shrink-0 transition-all">Semua</button>
+                        <button onclick="filterScooterOwnership('internal')" id="scooter-filter-internal" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-white text-slate-500 border border-slate-100 flex-shrink-0 transition-all">Milik Sendiri</button>
+                        <button onclick="filterScooterOwnership('vendor')" id="scooter-filter-vendor" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-white text-slate-500 border border-slate-100 flex-shrink-0 transition-all">Titipan Vendor</button>
+                    </div>
+                </div>
+
+                <!-- Kontainer Daftar Motor -->
+                <div id="scooter-list-container" class="space-y-2.5">
+                    <!-- Kartu motor disisipkan dinamis -->
+                </div>
+            </div>
+
+            <!-- ================= VIEW 4: RENTALS (CRUD) ================= -->
+            <div id="view-rentals" class="space-y-4 hidden">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-black text-slate-800">Log Penyewaan</h2>
+                        <p class="text-xs text-slate-400">Pantau transaksi aktif, selesai, & kelola pemesanan</p>
+                    </div>
+                    <button onclick="openCheckoutModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all shadow-md shadow-indigo-100">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg>
+                        Check-out Baru
+                    </button>
+                </div>
+
+                <!-- Filter Log Penyewaan -->
+                <div class="flex bg-white p-1 rounded-xl border border-slate-150">
+                    <button id="rental-filter-active" onclick="filterRentals('active')" class="flex-1 py-1.5 text-center text-xs font-black rounded-lg bg-slate-900 text-white transition-all">
+                        Sedang Sewa
+                    </button>
+                    <button id="rental-filter-completed" onclick="filterRentals('completed')" class="flex-1 py-1.5 text-center text-xs font-bold text-slate-400 transition-all">
+                        Selesai
+                    </button>
+                </div>
+
+                <!-- Kontainer Log Kartu -->
+                <div id="rentals-list-container" class="space-y-2.5">
+                    <!-- Rincian disisipkan dinamis -->
+                </div>
+            </div>
+
+            <!-- ================= VIEW 5: FINANCE ================= -->
+            <div id="view-finance" class="space-y-4 hidden">
+                <div>
+                    <h2 class="text-lg font-black text-slate-800">Pembukuan Kas</h2>
+                    <p class="text-xs text-slate-400">Pembagian profit transparan (Owner vs Vendor)</p>
+                </div>
+
+                <!-- Kartu Kas Bersih -->
+                <div class="bg-gradient-to-br from-indigo-950 to-indigo-900 p-4 rounded-3xl text-white space-y-3 shadow-md">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[9px] font-extrabold tracking-widest text-indigo-300 uppercase">SISA KAS PAK MADE</span>
+                        <span class="text-[9px] bg-white/10 px-2 py-0.5 rounded text-white font-bold" id="finance-mode-tag">Tampilan Terbatas</span>
+                    </div>
+                    <span class="text-2xl font-black block" id="finance-total-balance">Rp 0</span>
+
+                    <div class="grid grid-cols-3 gap-1 pt-2.5 border-t border-indigo-900 text-center">
+                        <div>
+                            <span class="text-[9px] text-indigo-300 block">Total Omset</span>
+                            <span class="text-xs font-bold text-white" id="finance-income-val">Rp 0</span>
+                        </div>
+                        <div class="border-x border-indigo-900">
+                            <span class="text-[9px] text-indigo-300 block">Setor Vendor</span>
+                            <span class="text-xs font-bold text-rose-400" id="finance-vendor-val">Rp 0</span>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-indigo-300 block">Biaya Operasional</span>
+                            <span class="text-xs font-bold text-amber-300" id="finance-expense-val">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breakdown Revenue Add-on -->
+                <div class="bg-white p-3.5 rounded-3xl border border-slate-150 shadow-sm space-y-2">
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider block">PENDAPATAN EXTRA (ADD-ON)</span>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="flex justify-between p-1.5 bg-slate-50 rounded-xl">
+                            <span class="text-slate-500">Aksesoris Helm:</span>
+                            <span class="font-extrabold text-slate-800" id="addon-income-helm">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between p-1.5 bg-slate-50 rounded-xl">
+                            <span class="text-slate-500">Phone Holder:</span>
+                            <span class="font-extrabold text-slate-800" id="addon-income-holder">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between p-1.5 bg-slate-50 rounded-xl">
+                            <span class="text-slate-500">Jas Hujan:</span>
+                            <span class="font-extrabold text-slate-800" id="addon-income-raincoat">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between p-1.5 bg-slate-50 rounded-xl">
+                            <span class="text-slate-500">Pocket Wi-Fi:</span>
+                            <span class="font-extrabold text-slate-800" id="addon-income-wifi">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buku Besar Transaksi -->
+                <div>
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Riwayat Kas Terakhir</h3>
+                    <div id="transactions-container" class="space-y-2">
+                        <!-- List dinamis buku besar -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- MENU NAVIGASI FIXED DI BAWAH (MOBILE OPTIMIZED) -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md h-16 bg-white border-t border-slate-200 flex justify-around items-center px-1 z-40 shadow-xl rounded-t-2xl">
+            <!-- Nav: Dasbor -->
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center justify-center flex-1 h-full text-indigo-600 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                </svg>
+                <span class="text-[9px] font-black mt-1">Dasbor</span>
+            </button>
+
+            <!-- Nav: Kalender -->
+            <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center justify-center flex-1 h-full text-slate-400 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span class="text-[9px] font-black mt-1">Kalender</span>
+            </button>
+
+            <!-- Nav: Armada -->
+            <button onclick="switchTab('scooters')" id="nav-scooters" class="flex flex-col items-center justify-center flex-1 h-full text-slate-400 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10M21 16V10a2 2 0 00-2-2h-5"></path>
+                </svg>
+                <span class="text-[9px] font-black mt-1">Armada</span>
+            </button>
+
+            <!-- Nav: Sewa -->
+            <button onclick="switchTab('rentals')" id="nav-rentals" class="flex flex-col items-center justify-center flex-1 h-full text-slate-400 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                </svg>
+                <span class="text-[9px] font-black mt-1">Sewa</span>
+            </button>
+
+            <!-- Nav: Keuangan -->
+            <button onclick="switchTab('finance')" id="nav-finance" class="flex flex-col items-center justify-center flex-1 h-full text-slate-400 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span class="text-[9px] font-black mt-1">Keuangan</span>
+            </button>
+        </nav>
+
+        <!-- ======================================================= -->
+        <!-- =================== MODAL-MODAL DIALOG ================ -->
+        <!-- ======================================================= -->
+
+
+        <!-- MODAL: CHECK-OUT (SEWA BARU) -->
+        <div id="modal-checkout" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-end justify-center hidden opacity-0 transition-opacity duration-300">
+            <div class="bg-white w-full max-w-md rounded-t-[2.5rem] p-6 space-y-4 max-h-[88vh] overflow-y-auto transform translate-y-full transition-transform duration-300">
+                <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <h3 class="text-sm font-black text-slate-800">Check-out (Sewa Baru)</h3>
+                    <button onclick="closeModal('modal-checkout')" class="p-1.5 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <form id="checkout-form" onsubmit="handleCheckout(event)" class="space-y-3 text-xs">
+                    
+                    <!-- Pilihan Motor -->
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Pilih Motor (Ready)</label>
+                        <select id="checkout-scooter-id" required onchange="onCheckoutMotorChanged()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <!-- Opsi Diisi Dinamis -->
+                        </select>
+                    </div>
+
+                    <!-- Notifikasi Margin Vendor -->
+                    <div id="checkout-vendor-preview" class="p-2 bg-amber-50 border border-amber-100 text-[10px] text-amber-900 rounded-xl hidden">
+                        <!-- Status bagi hasil terisi dinamis -->
+                    </div>
+
+                    <!-- Data Pelanggan -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Nama Penyewa</label>
+                            <input type="text" id="checkout-customer-name" required placeholder="Contoh: Megan (Turis)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">No. WhatsApp</label>
+                            <input type="tel" id="checkout-customer-phone" required placeholder="081234xxx" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Durasi & Harga Spesifik -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Durasi Sewa (Hari)</label>
+                            <input type="number" id="checkout-duration" required min="1" value="1" oninput="calculateEstimatedRentalCost()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Harga/Hari (Rp)</label>
+                            <input type="number" id="checkout-price-per-day" required min="10000" oninput="calculateEstimatedRentalCost()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Odo & Jaminan -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">KM Awal</label>
+                            <input type="number" id="checkout-km-start" required min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Uang Deposit (Rp)</label>
+                            <input type="number" id="checkout-deposit" required min="0" value="100000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Opsi Add-on -->
+                    <div class="space-y-1.5 p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                        <span class="block text-[9px] font-black text-indigo-900 uppercase tracking-widest">Aksesoris Tambahan (Add-ons)</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-100 select-none cursor-pointer">
+                                <input type="checkbox" id="add-helm" onchange="calculateEstimatedRentalCost()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <div>
+                                    <span class="block text-[10px] font-bold text-slate-800">Helm Premium</span>
+                                    <span class="text-[8px] text-slate-400">Rp 10rb/hr</span>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-100 select-none cursor-pointer">
+                                <input type="checkbox" id="add-holder" onchange="calculateEstimatedRentalCost()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <div>
+                                    <span class="block text-[10px] font-bold text-slate-800">Phone Holder</span>
+                                    <span class="text-[8px] text-slate-400">Rp 5rb/hr</span>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-100 select-none cursor-pointer">
+                                <input type="checkbox" id="add-raincoat" onchange="calculateEstimatedRentalCost()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <div>
+                                    <span class="block text-[10px] font-bold text-slate-800">Jas Hujan</span>
+                                    <span class="text-[8px] text-slate-400">Rp 5rb/hr</span>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-100 select-none cursor-pointer">
+                                <input type="checkbox" id="add-wifi" onchange="calculateEstimatedRentalCost()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <div>
+                                    <span class="block text-[10px] font-bold text-slate-800">Pocket Wi-Fi</span>
+                                    <span class="text-[8px] text-slate-400">Rp 25rb/hr</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Metode Bayar -->
+                    <div>
+                        <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Metode Pembayaran</label>
+                        <select id="checkout-payment-method" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Cash">Cash (Tunai)</option>
+                            <option value="Transfer">Transfer Bank</option>
+                            <option value="QRIS">QRIS</option>
+                        </select>
+                    </div>
+
+                    <!-- Perhitungan Total Tagihan Real-time -->
+                    <div class="bg-indigo-50/50 border border-indigo-100 p-3 rounded-2xl space-y-1">
+                        <div class="flex justify-between text-[10px] text-indigo-900">
+                            <span>Biaya Sewa Motor:</span>
+                            <span class="font-bold" id="checkout-base-calc">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-indigo-900">
+                            <span>Biaya Addon (Aksesoris):</span>
+                            <span class="font-bold" id="checkout-addon-calc">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between text-xs font-black text-indigo-950 pt-1 border-t border-indigo-100">
+                            <span>Estimasi Total Tagihan:</span>
+                            <span id="checkout-total-calc">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-2xl shadow-lg shadow-indigo-100 transition-colors">
+                        Simpan & Serahkan Motor
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL: CHECK-IN (PENGEMBALIAN MOTOR) -->
+        <div id="modal-checkin" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-end justify-center hidden opacity-0 transition-opacity duration-300">
+            <div class="bg-white w-full max-w-md rounded-t-[2.5rem] p-6 space-y-4 max-h-[88vh] overflow-y-auto transform translate-y-full transition-transform duration-300">
+                <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <h3 class="text-sm font-black text-slate-800">Check-In (Pengembalian Motor)</h3>
+                    <button onclick="closeModal('modal-checkin')" class="p-1.5 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-2xl space-y-1">
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Detail Sewa Berjalan</p>
+                    <div class="flex justify-between text-xs font-bold text-slate-800">
+                        <span id="checkin-info-motor">Vario (DK 1234 XX)</span>
+                        <span id="checkin-info-customer">Customer: John Doe</span>
+                    </div>
+                </div>
+
+                <form id="checkin-form" onsubmit="handleCheckin(event)" class="space-y-3 text-xs">
+                    <input type="hidden" id="checkin-rental-id">
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">KM Akhir (Odometer)</label>
+                            <input type="number" id="checkin-km-end" required min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Bensin Akhir</label>
+                            <select id="checkin-fuel-end" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="Full">Penuh (Full)</option>
+                                <option value="Half">Setengah</option>
+                                <option value="Low">Hampir Habis</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Input Denda & Kerusakan -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Denda Terlambat (Rp)</label>
+                            <input type="number" id="checkin-penalty" min="0" value="0" oninput="calculateReturnSummary()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Denda Kerusakan (Rp)</label>
+                            <input type="number" id="checkin-damage" min="0" value="0" oninput="calculateReturnSummary()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 py-1 select-none">
+                        <input type="checkbox" id="checkin-return-deposit" checked class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                        <label for="checkin-return-deposit" class="font-bold text-slate-600">Kembalikan Deposit Jaminan</label>
+                    </div>
+
+                    <!-- Total Tambahan -->
+                    <div class="bg-rose-50 border border-rose-100 p-3 rounded-2xl flex justify-between items-center text-xs">
+                        <span class="font-bold text-rose-800">Total Denda Tambahan:</span>
+                        <span class="font-black text-rose-700" id="checkin-additional-calc">Rp 0</span>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-slate-950 hover:bg-slate-900 text-white font-extrabold rounded-2xl shadow-lg transition-colors">
+                        Selesaikan Pengembalian & Hitung Kas
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL: ADD / EDIT SCOOTER -->
+        <div id="modal-scooter-form" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-end justify-center hidden opacity-0 transition-opacity duration-300">
+            <div class="bg-white w-full max-w-md rounded-t-[2.5rem] p-6 space-y-4 max-h-[88vh] overflow-y-auto transform translate-y-full transition-transform duration-300">
+                <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                    <h3 id="scooter-modal-title" class="text-sm font-black text-slate-800">Tambah Unit Armada Baru</h3>
+                    <button onclick="closeModal('modal-scooter-form')" class="p-1.5 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <form id="scooter-crud-form" onsubmit="handleScooterSubmit(event)" class="space-y-3 text-xs">
+                    <input type="hidden" id="scooter-form-id">
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Tipe / Model Motor</label>
+                            <input type="text" id="new-scooter-model" required placeholder="Contoh: Scoopy 2025" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Pelat Nomor</label>
+                            <input type="text" id="new-scooter-plate" required placeholder="Contoh: DK 5231 AD" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Odometer KM Awal</label>
+                            <input type="number" id="new-scooter-km" required min="0" value="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Tarif Sewa/Hari (Rp)</label>
+                            <input type="number" id="new-scooter-rate" required min="10000" value="80000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Model Kepemilikan Vendor -->
+                    <div class="p-3 bg-indigo-50/50 rounded-2xl space-y-2 border border-indigo-100">
+                        <label class="block text-[9px] font-black text-indigo-900 uppercase tracking-widest">Model Kepemilikan (Vendor)</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 flex items-center gap-1.5 bg-white p-2 rounded-xl border border-slate-150 select-none cursor-pointer">
+                                <input type="radio" name="ownership" id="owner-internal" value="internal" checked onchange="toggleVendorFormFields()" class="text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-[11px] font-bold">Milik Sendiri</span>
+                            </label>
+                            <label class="flex-1 flex items-center gap-1.5 bg-white p-2 rounded-xl border border-slate-150 select-none cursor-pointer">
+                                <input type="radio" name="ownership" id="owner-vendor" value="vendor" onchange="toggleVendorFormFields()" class="text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-[11px] font-bold">Titipan Vendor</span>
+                            </label>
+                        </div>
+
+                        <!-- Info tambahan jika titipan vendor -->
+                        <div id="vendor-fields" class="grid grid-cols-2 gap-2 mt-2 hidden">
+                            <div>
+                                <label class="block text-[9px] font-black text-indigo-800 uppercase tracking-widest mb-1">Nama Vendor</label>
+                                <input type="text" id="new-scooter-vendor-name" placeholder="Contoh: Budi Rental" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-black text-indigo-800 uppercase tracking-widest mb-1">Bagi Hasil Vendor (%)</label>
+                                <input type="number" id="new-scooter-vendor-share" min="0" max="100" value="70" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl shadow-lg transition-colors text-sm">
+                        Simpan Unit Armada
+                    </button>
+                </form>
+            </div>
+        </div>
+
+
+        <!-- MODAL: DETAIL BOOKING (POPUP DARI TIMELINE SCHEDULER) -->
+        <div id="modal-booking-detail" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 px-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 space-y-4 transform scale-95 transition-transform duration-300">
+                <div class="flex justify-between items-start pb-2 border-b border-slate-100">
+                    <div>
+                        <span class="text-[9px] bg-indigo-100 text-indigo-800 font-extrabold px-2.5 py-0.5 rounded-full" id="booking-det-status">Sedang Sewa</span>
+                        <h3 class="text-sm font-black text-slate-800 mt-1.5" id="booking-det-motor">Honda Vario (DK 1234 AA)</h3>
+                    </div>
+                    <button onclick="closeModal('modal-booking-detail')" class="p-1.5 bg-slate-100 text-slate-500 rounded-full">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <div class="space-y-2.5 text-xs">
+                    <div class="bg-slate-50 p-3 rounded-2xl space-y-1">
+                        <p class="text-[9px] text-slate-400 font-bold uppercase">Pelanggan</p>
+                        <p class="font-extrabold text-slate-800" id="booking-det-name">Megan (Turis Prancis)</p>
+                        <p class="text-slate-500 font-semibold" id="booking-det-phone">0812345567</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-slate-50 p-3 rounded-2xl">
+                            <p class="text-[9px] text-slate-400 font-bold uppercase">Tgl Mulai</p>
+                            <p class="font-bold text-slate-800" id="booking-det-start">2026-06-21</p>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-2xl">
+                            <p class="text-[9px] text-slate-400 font-bold uppercase">Tgl Selesai</p>
+                            <p class="font-bold text-slate-800" id="booking-det-end">2026-06-24</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-2xl flex justify-between items-center">
+                        <div>
+                            <p class="text-[9px] text-slate-400 font-bold uppercase">Total Tagihan</p>
+                            <p class="text-sm font-black text-indigo-600" id="booking-det-total">Rp 285.000</p>
+                        </div>
+                        <span class="text-[10px] bg-slate-200 font-bold text-slate-700 px-2 py-1 rounded" id="booking-det-paymethod">Cash</span>
+                    </div>
+                </div>
+
+                <!-- Bagian Tombol Aksi Termasuk Invoice Generator -->
+                <div class="space-y-2">
+                    <div class="flex gap-2">
+                        <button id="booking-det-wa-btn" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984a9.96 9.96 0 001.333 4.993L2 22l5.13-1.343a9.921 9.921 0 004.87 1.287h.005c5.507 0 9.99-4.478 9.99-9.985 0-2.67-1.037-5.178-2.923-7.063C17.18 3.012 14.68 2 12.012 2zm5.727 14.043c-.237.665-1.378 1.258-1.91 1.34-.486.074-1.117.133-3.23-.746-2.695-1.118-4.409-3.856-4.543-4.037-.134-.18-1.096-1.455-1.096-2.777 0-1.321.69-1.97.937-2.228.247-.258.543-.323.725-.323s.365.003.522.01c.162.008.38-.063.593.45.22.532.75 1.834.814 1.968.064.133.107.29.02.464-.085.173-.128.277-.256.425-.128.148-.27.33-.385.443-.129.127-.264.266-.114.522.15.257.668 1.1 1.433 1.785.985.88 1.812 1.152 2.07 1.28.257.13.408.107.56-.07.151-.176.645-.751.817-.1.172.176 1.117.527 1.31.62.193.097.323.142.37.22.046.08.046.46-.191 1.125z"/></svg>
+                            Kirim WA
+                        </button>
+                        <button id="booking-det-inv-btn" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            Buka Invoice
+                        </button>
+                    </div>
+                    <button onclick="closeModal('modal-booking-detail')" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition-colors">
+                        Tutup Detail
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: KONFIRMASI HAPUS KUSTOM -->
+        <div id="modal-confirm-delete" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 px-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 space-y-4 transform scale-95 transition-transform duration-300">
+                <div class="text-center space-y-2">
+                    <div class="inline-flex p-3 bg-rose-50 text-rose-600 rounded-2xl mx-auto mb-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-sm font-black text-slate-800">Konfirmasi Hapus Data</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed" id="delete-modal-msg">Apakah Anda yakin ingin menghapus data ini? Tindakan ini tidak dapat dibatalkan.</p>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="closeModal('modal-confirm-delete')" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition-colors">
+                        Batal
+                    </button>
+                    <button id="delete-confirm-btn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-colors">
+                        Ya, Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- ================= JAVASCRIPT APP LOGIC ================ -->
+    <!-- ======================================================= -->
+    <script>
+        
+        
+        // State dasar dan backup mock-data awal agar demo terlihat langsung ramai
+        const defaultState = {
+            currentRole: 'staff',
+            currentTab: 'dashboard',
+            rentalFilter: 'active',
+            scooterOwnershipFilter: 'all',
+            
+            // State Kalender Baru
+            calendarMode: 'month', // 'day', 'week', 'month'
+            calendarDate: new Date(2026, 5, 22), 
+            selectedDateStr: '2026-06-22',
+
+            scooters: [
+                { id: 'S1', model: 'Honda Vario 160 CC', plate: 'DK 1234 AA', status: 'Ready', rate: 95000, km: 12500, fuel: 'Full', vendor: 'Internal', vendorShare: 0 },
+                { id: 'S2', model: 'Honda Scoopy Smart', plate: 'DK 5678 CD', status: 'Rented', rate: 80000, km: 9200, fuel: 'Half', vendor: 'Budi Rental', vendorShare: 70 },
+                { id: 'S3', model: 'Yamaha NMax 155', plate: 'DK 9101 EF', status: 'Ready', rate: 130000, km: 15400, fuel: 'Full', vendor: 'Internal', vendorShare: 0 },
+                { id: 'S4', model: 'Honda Beat Sporty', plate: 'DK 2468 GH', status: 'Maintenance', rate: 65000, km: 21000, fuel: 'Low', vendor: 'Ketut Rent', vendorShare: 65 },
+                { id: 'S5', model: 'Yamaha Fazzio', plate: 'DK 3579 IJ', status: 'Rented', rate: 85000, km: 4500, fuel: 'Half', vendor: 'Budi Rental', vendorShare: 70 }
+            ],
+            
+            rentals: [
+                {
+                    id: 'R1',
+                    scooterId: 'S2',
+                    scooterModel: 'Honda Scoopy Smart',
+                    scooterPlate: 'DK 5678 CD',
+                    customerName: 'Michel (Turis Prancis)',
+                    customerPhone: '0812345567',
+                    duration: 3,
+                    ratePerDay: 80000,
+                    addonsCost: 45000, // Premium Helm + Phone holder (15,000 * 3)
+                    addonsDetails: ['Helm Premium', 'Phone Holder'],
+                    totalCost: 285000, 
+                    deposit: 100000,
+                    paymentMethod: 'Cash',
+                    kmStart: 9200,
+                    kmEnd: null,
+                    startDate: '2026-06-21',
+                    endDate: '2026-06-24',
+                    status: 'Active',
+                    vendor: 'Budi Rental',
+                    vendorShare: 70, 
+                    penalty: 0,
+                    damage: 0,
+                    returnDeposit: true
+                },
+                {
+                    id: 'R2',
+                    scooterId: 'S5',
+                    scooterModel: 'Yamaha Fazzio',
+                    scooterPlate: 'DK 3579 IJ',
+                    customerName: 'Kadek Wardana',
+                    customerPhone: '0876543219',
+                    duration: 2,
+                    ratePerDay: 85000,
+                    addonsCost: 10000, // Raincoat (5,000 * 2)
+                    addonsDetails: ['Jas Hujan'],
+                    totalCost: 180000,
+                    deposit: 100000,
+                    paymentMethod: 'Transfer',
+                    kmStart: 4500,
+                    kmEnd: null,
+                    startDate: '2026-06-20',
+                    endDate: '2026-06-22',
+                    status: 'Active',
+                    vendor: 'Budi Rental',
+                    vendorShare: 70,
+                    penalty: 0,
+                    damage: 0,
+                    returnDeposit: true
+                },
+                {
+                    id: 'R3',
+                    scooterId: 'S1',
+                    scooterModel: 'Honda Vario 160 CC',
+                    scooterPlate: 'DK 1234 AA',
+                    customerName: 'Sarah Smith',
+                    customerPhone: '0819992221',
+                    duration: 1,
+                    ratePerDay: 95000,
+                    addonsCost: 25000, 
+                    addonsDetails: ['Pocket Wi-Fi'],
+                    totalCost: 120000,
+                    deposit: 100000,
+                    paymentMethod: 'QRIS',
+                    kmStart: 12415,
+                    kmEnd: 12500,
+                    startDate: '2026-06-19',
+                    endDate: '2026-06-20',
+                    status: 'Completed',
+                    vendor: 'Internal',
+                    vendorShare: 0,
+                    penalty: 0,
+                    damage: 0,
+                    returnDeposit: true
+                }
+            ],
+            
+            transactions: [
+                { id: 'T1', type: 'income', category: 'Sewa Motor', amount: 120000, date: '2026-06-20', description: 'Pelunasan Vario Sarah Smith', addonPortion: 25000, vendorSharePortion: 0, vendorName: 'Internal' },
+                { id: 'T2', type: 'expense', category: 'Servis Motor', amount: 150000, date: '2026-06-20', description: 'Ganti Oli Beat DK 2468', addonPortion: 0, vendorSharePortion: 0, vendorName: 'Internal' },
+                { id: 'T3', type: 'income', category: 'Sewa Motor', amount: 285000, date: '2026-06-21', description: 'Uang Muka Sewa Michel Scoopy', addonPortion: 45000, vendorSharePortion: 168000, vendorName: 'Budi Rental' },
+                { id: 'T4', type: 'income', category: 'Sewa Motor', amount: 180000, date: '2026-06-21', description: 'Pelunasan Sewa Fazzio Kadek', addonPortion: 10000, vendorSharePortion: 119000, vendorName: 'Budi Rental' }
+            ]
+        };
+
+        let appState = {};
+
+        
+        // Melakukan load data dari Local Storage atau buat baru jika kosong
+        function initAppState() {
+            const stored = localStorage.getItem('scooterease_pro_state');
+            if (stored) {
+                try {
+                    appState = JSON.parse(stored);
+                } catch (e) {
+                    appState = JSON.parse(JSON.stringify(defaultState));
+                }
+            } else {
+                appState = JSON.parse(JSON.stringify(defaultState));
+                populateSampleFleet();
+            }
+
+            // Jaminan absolut calendarDate dikonversi menjadi objek Date yang valid
+            if (appState && appState.calendarDate) {
+                appState.calendarDate = new Date(appState.calendarDate);
+                if (isNaN(appState.calendarDate.getTime())) {
+                    appState.calendarDate = new Date(2026, 5, 22);
+                }
+            } else {
+                appState.calendarDate = new Date(2026, 5, 22);
+            }
+
+            if (!appState.calendarMode) {
+                appState.calendarMode = 'month';
+            }
+
+            saveStateToLocalStorage();
+        }
+
+        function saveStateToLocalStorage() {
+            localStorage.setItem('scooterease_pro_state', JSON.stringify(appState));
+        }
+
+        // Menambahkan sample data motor agar total armada terasa lengkap untuk demo
+        function populateSampleFleet() {
+            const models = ['Honda Vario 160 CC', 'Honda Scoopy Smart', 'Yamaha NMax 155', 'Honda Beat Sporty', 'Yamaha Fazzio', 'Vespa Primavera 150'];
+            const vendors = ['Internal', 'Budi Rental', 'Ketut Rent', 'Wayan Scooter', 'Made Konsinyasi'];
+            const rates = [95000, 80000, 130000, 65000, 85000, 180000];
+            
+            for (let i = 6; i <= 30; i++) {
+                const modelIdx = i % models.length;
+                const vendorIdx = i % vendors.length;
+                const rate = rates[modelIdx];
+                const vendorName = vendors[vendorIdx];
+                const share = vendorName === 'Internal' ? 0 : 70;
+                
+                appState.scooters.push({
+                    id: 'S' + i,
+                    model: models[modelIdx],
+                    plate: `DK ${1000 + i} ${String.fromCharCode(65 + (i%26))}${String.fromCharCode(65 + ((i+1)%26))}`,
+                    status: i % 10 === 0 ? 'Maintenance' : (i % 12 === 0 ? 'Rented' : 'Ready'),
+                    rate: rate,
+                    km: 1000 + (i * 123),
+                    fuel: i % 3 === 0 ? 'Full' : 'Half',
+                    vendor: vendorName,
+                    vendorShare: share
+                });
+            }
+        }
+
+        // Inisialisasi onload & Listener Link Invoice Shareable
+        window.onload = function() {
+            initAppState();
+            checkUrlHashForInvoice();
+            window.addEventListener('hashchange', checkUrlHashForInvoice);
+        };
+
+        // Memeriksa URL hash untuk melihat apakah aplikasi sedang dibuka sebagai Public Invoice
+        function checkUrlHashForInvoice() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#invoice=')) {
+                const encodedData = hash.substring('#invoice='.length);
+                try {
+                    // Mendekode payload data invoice dari Base64
+                    const decodedStr = atob(decodeURIComponent(encodedData));
+                    const rentalData = JSON.parse(decodedStr);
+                    
+                    // Alihkan ke Mode Invoice Publik Standalone
+                    document.getElementById('main-app-container').classList.add('hidden');
+                    document.getElementById('public-invoice-wrapper').classList.remove('hidden');
+                    document.getElementById('public-invoice-wrapper').classList.add('flex');
+                    
+                    // Sembunyikan tombol "Kembali ke App" jika diakses publik sejati
+                    document.getElementById('pub-inv-back-app-btn').classList.add('hidden');
+                    
+                    renderInvoiceData(rentalData);
+                } catch (e) {
+                    console.error("Gagal memuat invoice publik:", e);
+                    showToast("Format Invoice tidak valid atau rusak.", "error");
+                }
+            } else {
+                // Tampilan Aplikasi Internal Biasa
+                document.getElementById('main-app-container').classList.remove('hidden');
+                document.getElementById('public-invoice-wrapper').classList.add('hidden');
+                document.getElementById('public-invoice-wrapper').classList.remove('flex');
+                renderApp();
+            }
+        }
+
+        // Format rupiah helper
+        function formatRupiah(val) {
+            return 'Rp ' + parseInt(val).toLocaleString('id-ID');
+        }
+
+        // Notifikasi Toast
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastContent = document.getElementById('toast-content');
+            const toastMsg = document.getElementById('toast-msg');
+            
+            toastMsg.innerText = msg;
+            toastContent.className = type === 'success' 
+                ? "bg-slate-900 text-white text-xs py-3 px-4 rounded-xl shadow-xl flex items-center gap-2 font-medium"
+                : "bg-rose-900 text-white text-xs py-3 px-4 rounded-xl shadow-xl flex items-center gap-2 font-medium";
+            
+            toast.className = "fixed top-16 left-1/2 -translate-x-1/2 z-50 transform translate-y-0 opacity-100 transition-all duration-300 ease-out max-w-xs w-[90%] px-4 pointer-events-none";
+            
+            setTimeout(() => {
+                toast.className = "fixed top-16 left-1/2 -translate-x-1/2 z-50 transform translate-y-[-100px] opacity-0 transition-all duration-300 ease-out max-w-xs w-[90%] px-4 pointer-events-none";
+            }, 2500);
+        }
+
+        // Switch tab
+        function switchTab(tabId) {
+            appState.currentTab = tabId;
+            const tabs = ['dashboard', 'calendar', 'scooters', 'rentals', 'finance'];
+            
+            tabs.forEach(t => {
+                const el = document.getElementById(`view-${t}`);
+                const navBtn = document.getElementById(`nav-${t}`);
+                
+                if (t === tabId) {
+                    el.classList.remove('hidden');
+                    navBtn.className = "flex flex-col items-center justify-center flex-1 h-full text-indigo-600 transition-all";
+                } else {
+                    el.classList.add('hidden');
+                    navBtn.className = "flex flex-col items-center justify-center flex-1 h-full text-slate-400 transition-all hover:text-slate-600";
+                }
+            });
+            
+            renderApp();
+            saveStateToLocalStorage();
+        }
+
+        
+        // Switch role demo
+        function switchRole(role) {
+            appState.currentRole = role;
+            const staffBtn = document.getElementById('role-staff-btn');
+            const ownerBtn = document.getElementById('role-owner-btn');
+            const greetingName = document.getElementById('greeting-name');
+            const ownerSummaryCard = document.getElementById('owner-summary-card');
+            const financeModeTag = document.getElementById('finance-mode-tag');
+            
+            if (role === 'owner') {
+                staffBtn.className = "px-2 py-1 rounded-full font-bold transition-all duration-300 text-slate-500";
+                ownerBtn.className = "px-2 py-1 rounded-full font-bold transition-all duration-300 bg-slate-900 text-white shadow-sm";
+                greetingName.innerText = "Halo, Pak Made!";
+                ownerSummaryCard.classList.remove('hidden');
+                if(financeModeTag) {
+                    financeModeTag.innerText = "Full Owner Access";
+                    financeModeTag.className = "text-[9px] bg-indigo-100 px-2 py-0.5 rounded text-indigo-800 font-bold";
+                }
+            } else {
+                staffBtn.className = "px-2 py-1 rounded-full font-bold transition-all duration-300 bg-white text-slate-800 shadow-sm";
+                ownerBtn.className = "px-2 py-1 rounded-full font-bold transition-all duration-300 text-slate-500";
+                greetingName.innerText = "Halo, Tim Lapangan!";
+                ownerSummaryCard.classList.add('hidden');
+                if(financeModeTag) {
+                    financeModeTag.innerText = "Tampilan Terbatas (Staff)";
+                    financeModeTag.className = "text-[9px] bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-bold";
+                }
+            }
+            
+            showToast(`Peran diubah ke: ${role === 'owner' ? 'Pak Made (Owner)' : 'Staf Lapangan'}`);
+            renderApp();
+            saveStateToLocalStorage();
+        }
+
+        // MASTER RENDER INTERNAL APP
+        function renderApp() {
+            updateDashboardMetrics();
+            renderDashboardRentals();
+            renderCalendar();
+            renderScooterTab();
+            renderRentalsTab();
+            renderFinanceTab();
+        }
+
+        // Hitung ulang dashboard metrics harian
+        function updateDashboardMetrics() {
+            const stats = {
+                ready: appState.scooters.filter(s => s.status === 'Ready').length,
+                rented: appState.scooters.filter(s => s.status === 'Rented').length,
+                maintenance: appState.scooters.filter(s => s.status === 'Maintenance').length
+            };
+            
+            document.getElementById('stat-ready').innerText = stats.ready;
+            document.getElementById('stat-rented').innerText = stats.rented;
+            document.getElementById('stat-maintenance').innerText = stats.maintenance;
+
+            // Metrik Laba Rugi
+            let kotor = 0;
+            let vendorPayout = 0;
+            let operasional = 0;
+            
+            appState.transactions.forEach(t => {
+                if (t.type === 'income') {
+                    kotor += t.amount;
+                    vendorPayout += t.vendorSharePortion;
+                } else {
+                    operasional += t.amount;
+                }
+            });
+
+            const netProfit = kotor - vendorPayout - operasional;
+
+            document.getElementById('dash-total-income').innerText = formatRupiah(kotor);
+            document.getElementById('dash-vendor-payout').innerText = formatRupiah(vendorPayout);
+            document.getElementById('dash-net-profit').innerText = formatRupiah(netProfit);
+        }
+
+        // Render penyewaan aktif dasbor
+        function renderDashboardRentals() {
+            const container = document.getElementById('quick-rentals-container');
+            container.innerHTML = '';
+            
+            const active = appState.rentals.filter(r => r.status === 'Active');
+            if (active.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-xs text-slate-400">Tidak ada rental aktif hari ini.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            active.slice(0, 3).forEach(r => {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-150 p-3.5 rounded-2xl shadow-sm flex justify-between items-center";
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <span class="text-[9px] bg-amber-50 text-amber-800 border border-amber-100 font-extrabold px-2 py-0.5 rounded-full">Sewa Aktif</span>
+                        <h4 class="text-xs font-black text-slate-800">${r.scooterModel} (${r.scooterPlate})</h4>
+                        <p class="text-[10px] text-slate-500 font-medium">Cust: ${r.customerName}</p>
+                        <p class="text-[9px] text-slate-400">Kembali: <span class="font-bold text-slate-700">${r.endDate}</span></p>
+                    </div>
+                    <button onclick="openCheckinModal('${r.id}')" class="bg-indigo-600 text-white text-[10px] font-black px-3.5 py-2.5 rounded-xl hover:bg-indigo-700 transition-colors shadow-sm">
+                        Kembalikan
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        
+        // Sistem Kalender Baru & Dinamis
+        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+        function switchCalendarMode(mode) {
+            appState.calendarMode = mode;
+            const modes = ['day', 'week', 'month'];
+            
+            modes.forEach(m => {
+                const btn = document.getElementById(`cal-mode-${m}`);
+                if (m === mode) {
+                    btn.className = "flex-1 py-1.5 text-center text-xs font-black rounded-xl bg-white text-indigo-600 shadow-sm transition-all";
+                } else {
+                    btn.className = "flex-1 py-1.5 text-center text-xs font-bold rounded-xl text-slate-500 transition-all";
+                }
+            });
+
+            const searchBox = document.getElementById('scheduler-search-box');
+            if (mode === 'month') {
+                searchBox.classList.add('hidden');
+            } else {
+                searchBox.classList.remove('hidden');
+            }
+
+            renderCalendar();
+            saveStateToLocalStorage();
+        }
+
+        function navigateCalendar(direction) {
+            const date = appState.calendarDate;
+            if (appState.calendarMode === 'month') {
+                date.setMonth(date.getMonth() + direction);
+            } else if (appState.calendarMode === 'week') {
+                date.setDate(date.getDate() + (direction * 7));
+            } else {
+                date.setDate(date.getDate() + direction);
+            }
+            
+            if (appState.calendarMode === 'day') {
+                appState.selectedDateStr = date.toISOString().substring(0, 10);
+            }
+            
+            renderCalendar();
+            saveStateToLocalStorage();
+        }
+
+        function renderCalendar() {
+            const year = appState.calendarDate.getFullYear();
+            const month = appState.calendarDate.getMonth();
+            const dateVal = appState.calendarDate.getDate();
+
+            const monthView = document.getElementById('month-view-container');
+            const schedulerView = document.getElementById('scheduler-view-container');
+
+            if (appState.calendarMode === 'month') {
+                document.getElementById('calendar-header-label').innerText = `${months[month]} ${year}`;
+                monthView.classList.remove('hidden');
+                schedulerView.classList.add('hidden');
+                renderMonthView(year, month);
+            } else if (appState.calendarMode === 'week') {
+                const startRange = new Date(appState.calendarDate);
+                const endRange = new Date(appState.calendarDate);
+                endRange.setDate(endRange.getDate() + 6);
+                
+                document.getElementById('calendar-header-label').innerText = `${startRange.getDate()} ${months[startRange.getMonth()].substring(0,3)} - ${endRange.getDate()} ${months[endRange.getMonth()].substring(0,3)} ${year}`;
+                
+                monthView.classList.add('hidden');
+                schedulerView.classList.remove('hidden');
+                renderSchedulerWeekView();
+            } else {
+                document.getElementById('calendar-header-label').innerText = `${dateVal} ${months[month]} ${year}`;
+                monthView.classList.add('hidden');
+                schedulerView.classList.remove('hidden');
+                renderSchedulerDayView();
+            }
+
+            updateCalendarDayDetails();
+        }
+
+        // RENDER MONTH VIEW
+        function renderMonthView(year, month) {
+            const firstDayIndex = new Date(year, month, 1).getDay(); 
+            const adjustedDayIndex = firstDayIndex === 0 ? 6 : firstDayIndex - 1; // Sinkronisasi grid Senin-Minggu
+            const totalDays = new Date(year, month + 1, 0).getDate();
+
+            const grid = document.getElementById('calendar-days-grid');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < adjustedDayIndex; i++) {
+                const empty = document.createElement('span');
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= totalDays; day++) {
+                const cell = document.createElement('button');
+                const currDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                let activeStyle = "hover:bg-slate-100 font-semibold text-slate-700 rounded-lg";
+                if (currDateStr === appState.selectedDateStr) {
+                    activeStyle = "bg-indigo-600 text-white font-black rounded-lg shadow-sm";
+                }
+
+                const bookedCount = getBookedCountForDate(currDateStr);
+                let indicatorHTML = "";
+                if (bookedCount > 0) {
+                    indicatorHTML = `<span class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-amber-500 rounded-full"></span>`;
+                }
+
+                cell.className = `py-2 relative flex flex-col items-center justify-center transition-all ${activeStyle}`;
+                cell.innerHTML = `<span>${day}</span>${indicatorHTML}`;
+                cell.onclick = () => selectCalendarDate(currDateStr);
+
+                grid.appendChild(cell);
+            }
+        }
+
+        // Helper memeriksa sewa pada tanggal tertentu
+        function getBookedCountForDate(dateStr) {
+            const date = new Date(dateStr);
+            date.setHours(0,0,0,0);
+            return appState.rentals.filter(r => {
+                const start = new Date(r.startDate);
+                start.setHours(0,0,0,0);
+                const end = new Date(r.endDate);
+                end.setHours(23,59,59,999);
+                return date >= start && date <= end;
+            }).length;
+        }
+
+        // Helper pencarian booking berdasarkan motor dan tanggal spesifik
+        function getBookingForScooterAndDate(scooterId, dateStr) {
+            const date = new Date(dateStr);
+            date.setHours(12,0,0,0); 
+            return appState.rentals.find(r => {
+                if (r.scooterId !== scooterId) return false;
+                const start = new Date(r.startDate);
+                start.setHours(0,0,0,0);
+                const end = new Date(r.endDate);
+                end.setHours(23,59,59,999);
+                return date >= start && date <= end;
+            });
+        }
+
+        
+        // RENDER SCHEDULER WEEK VIEW
+        function renderSchedulerWeekView() {
+            const gridCanvas = document.getElementById('scheduler-grid-canvas');
+            gridCanvas.innerHTML = '';
+
+            const searchVal = (document.getElementById('cal-search-input')?.value || '').toLowerCase();
+
+            const weekDates = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(appState.calendarDate);
+                d.setDate(d.getDate() + i);
+                weekDates.push(d);
+            }
+
+            const headerRow = document.createElement('div');
+            headerRow.className = "flex bg-slate-100 text-[10px] font-black text-slate-500 border-b border-slate-200 text-center";
+            
+            const stickyHeader = document.createElement('div');
+            stickyHeader.className = "sticky-left bg-slate-100 min-w-[130px] w-[130px] p-2 text-left border-r border-slate-200 uppercase tracking-wider";
+            stickyHeader.innerText = "Pelat / Motor";
+            headerRow.appendChild(stickyHeader);
+
+            weekDates.forEach(d => {
+                const col = document.createElement('div');
+                col.className = "flex-1 min-w-[70px] p-2 border-r border-slate-200";
+                const dayLabel = d.toLocaleDateString('id-ID', { weekday: 'short' });
+                col.innerHTML = `<span class="block text-slate-700">${dayLabel}</span> <span class="text-[9px] font-medium text-slate-400">${d.getDate()}</span>`;
+                headerRow.appendChild(col);
+            });
+            gridCanvas.appendChild(headerRow);
+
+            const filteredScooters = appState.scooters.filter(s => 
+                s.plate.toLowerCase().includes(searchVal) || 
+                s.model.toLowerCase().includes(searchVal)
+            );
+
+            if (filteredScooters.length === 0) {
+                const emptyRow = document.createElement('div');
+                emptyRow.className = "p-4 text-center text-xs text-slate-400";
+                emptyRow.innerText = "Tidak ada armada motor yang cocok dengan pencarian.";
+                gridCanvas.appendChild(emptyRow);
+                return;
+            }
+
+            filteredScooters.forEach(s => {
+                const row = document.createElement('div');
+                row.className = "flex border-b border-slate-100 items-center text-xs hover:bg-slate-50 transition-colors";
+
+                const motorCol = document.createElement('div');
+                motorCol.className = "sticky-left bg-white min-w-[130px] w-[130px] p-2 border-r border-slate-200 text-left flex flex-col justify-center space-y-0.5 shadow-sm";
+                
+                let badgeClass = "text-emerald-600 bg-emerald-50 border border-emerald-100";
+                if (s.status === "Rented") badgeClass = "text-amber-600 bg-amber-50 border border-amber-100";
+                if (s.status === "Maintenance") badgeClass = "text-rose-600 bg-rose-50 border border-rose-100";
+
+                motorCol.innerHTML = `
+                    <div class="flex items-center gap-1 justify-between">
+                        <span class="font-extrabold text-slate-800 tracking-tight leading-none truncate w-[75px]">${s.model}</span>
+                        <span class="text-[7px] font-black px-1 py-0.2 rounded ${badgeClass}">${s.status.substring(0,4)}</span>
+                    </div>
+                    <span class="text-[9px] font-black text-slate-400">${s.plate}</span>
+                `;
+                row.appendChild(motorCol);
+
+                weekDates.forEach(d => {
+                    const dateStr = d.toISOString().substring(0, 10);
+                    const rental = getBookingForScooterAndDate(s.id, dateStr);
+
+                    const cell = document.createElement('div');
+                    cell.className = "flex-1 min-w-[70px] h-12 border-r border-slate-200 p-1 flex items-center justify-center relative";
+
+                    if (rental) {
+                        const blockBtn = document.createElement('button');
+                        blockBtn.onclick = () => openBookingDetailModal(rental.id);
+                        
+                        let rStyle = "bg-indigo-100 text-indigo-800 border-indigo-200";
+                        if (rental.status === "Completed") {
+                            rStyle = "bg-slate-100 text-slate-600 border-slate-200";
+                        }
+
+                        blockBtn.className = `w-full h-full text-[8px] font-black p-1 rounded-lg border flex flex-col justify-center leading-tight truncate shadow-sm transition-transform active:scale-95 ${rStyle}`;
+                        blockBtn.innerHTML = `
+                            <span class="truncate block w-full text-left">${rental.customerName.split(' ')[0]}</span>
+                            <span class="text-[7px] opacity-70 block text-left">Rp ${rental.ratePerDay/1000}k/hr</span>
+                        `;
+                        cell.appendChild(blockBtn);
+                    } else {
+                        const addBtn = document.createElement('button');
+                        addBtn.onclick = () => quickCheckoutFromScheduler(s.id);
+                        addBtn.className = "w-full h-full text-[9px] font-bold text-slate-300 opacity-0 hover:opacity-100 transition-opacity bg-emerald-50 hover:bg-emerald-100 rounded-lg flex items-center justify-center border border-dashed border-emerald-200";
+                        addBtn.innerText = "+ Sewa";
+                        cell.appendChild(addBtn);
+                    }
+
+                    row.appendChild(cell);
+                });
+
+                gridCanvas.appendChild(row);
+            });
+        }
+
+        // RENDER SCHEDULER DAY VIEW
+        function renderSchedulerDayView() {
+            const gridCanvas = document.getElementById('scheduler-grid-canvas');
+            gridCanvas.innerHTML = '';
+
+            const searchVal = (document.getElementById('cal-search-input')?.value || '').toLowerCase();
+            const hourSlots = ['08:00', '11:00', '14:00', '17:00', '20:00', '23:00'];
+
+            const headerRow = document.createElement('div');
+            headerRow.className = "flex bg-slate-100 text-[10px] font-black text-slate-500 border-b border-slate-200 text-center";
+            
+            const stickyHeader = document.createElement('div');
+            stickyHeader.className = "sticky-left bg-slate-100 min-w-[130px] w-[130px] p-2 text-left border-r border-slate-200 uppercase tracking-wider";
+            stickyHeader.innerText = "Pelat / Motor";
+            headerRow.appendChild(stickyHeader);
+
+            hourSlots.forEach(hr => {
+                const col = document.createElement('div');
+                col.className = "flex-1 min-w-[70px] p-2 border-r border-slate-200";
+                col.innerHTML = `<span class="block text-slate-700 font-black">${hr}</span>`;
+                headerRow.appendChild(col);
+            });
+            gridCanvas.appendChild(headerRow);
+
+            const filteredScooters = appState.scooters.filter(s => 
+                s.plate.toLowerCase().includes(searchVal) || 
+                s.model.toLowerCase().includes(searchVal)
+            );
+
+            if (filteredScooters.length === 0) {
+                const emptyRow = document.createElement('div');
+                emptyRow.className = "p-4 text-center text-xs text-slate-400";
+                emptyRow.innerText = "Tidak ada armada motor yang cocok dengan pencarian.";
+                gridCanvas.appendChild(emptyRow);
+                return;
+            }
+
+            filteredScooters.forEach(s => {
+                const row = document.createElement('div');
+                row.className = "flex border-b border-slate-100 items-center text-xs hover:bg-slate-50 transition-colors";
+
+                const motorCol = document.createElement('div');
+                motorCol.className = "sticky-left bg-white min-w-[130px] w-[130px] p-2 border-r border-slate-200 text-left flex flex-col justify-center space-y-0.5 shadow-sm";
+                
+                let badgeClass = "text-emerald-600 bg-emerald-50 border border-emerald-100";
+                if (s.status === "Rented") badgeClass = "text-amber-600 bg-amber-50 border border-amber-100";
+                if (s.status === "Maintenance") badgeClass = "text-rose-600 bg-rose-50 border border-rose-100";
+
+                motorCol.innerHTML = `
+                    <div class="flex items-center gap-1 justify-between">
+                        <span class="font-extrabold text-slate-800 tracking-tight leading-none truncate w-[75px]">${s.model}</span>
+                        <span class="text-[7px] font-black px-1 py-0.2 rounded ${badgeClass}">${s.status.substring(0,4)}</span>
+                    </div>
+                    <span class="text-[9px] font-black text-slate-400">${s.plate}</span>
+                `;
+                row.appendChild(motorCol);
+
+                const targetDateStr = appState.calendarDate.toISOString().substring(0, 10);
+                const rental = getBookingForScooterAndDate(s.id, targetDateStr);
+
+                hourSlots.forEach(hr => {
+                    const cell = document.createElement('div');
+                    cell.className = "flex-1 min-w-[70px] h-12 border-r border-slate-200 p-1 flex items-center justify-center relative";
+
+                    if (rental) {
+                        const blockBtn = document.createElement('button');
+                        blockBtn.onclick = () => openBookingDetailModal(rental.id);
+                        
+                        let rStyle = "bg-indigo-100 text-indigo-800 border-indigo-200";
+                        if (rental.status === "Completed") {
+                            rStyle = "bg-slate-100 text-slate-600 border-slate-200";
+                        }
+
+                        blockBtn.className = `w-full h-full text-[8px] font-black p-1 rounded-lg border flex flex-col justify-center leading-tight truncate shadow-sm transition-transform active:scale-95 ${rStyle}`;
+                        blockBtn.innerHTML = `
+                            <span class="truncate block w-full text-left">${rental.customerName.split(' ')[0]}</span>
+                            <span class="text-[7px] opacity-70 block text-left">Sewa Penuh</span>
+                        `;
+                        cell.appendChild(blockBtn);
+                    } else {
+                        const addBtn = document.createElement('button');
+                        addBtn.onclick = () => quickCheckoutFromScheduler(s.id);
+                        addBtn.className = "w-full h-full text-[9px] font-bold text-slate-300 opacity-0 hover:opacity-100 transition-opacity bg-emerald-50 hover:bg-emerald-100 rounded-lg flex items-center justify-center border border-dashed border-emerald-200";
+                        addBtn.innerText = "+ Sewa";
+                        cell.appendChild(addBtn);
+                    }
+
+                    row.appendChild(cell);
+                });
+
+                gridCanvas.appendChild(row);
+            });
+        }
+
+        function quickCheckoutFromScheduler(scooterId) {
+            switchTab('rentals');
+            openCheckoutModal();
+            const selectEl = document.getElementById('checkout-scooter-id');
+            if (selectEl) {
+                selectEl.value = scooterId;
+                onCheckoutMotorChanged();
+            }
+        }
+
+        function selectCalendarDate(dateStr) {
+            appState.selectedDateStr = dateStr;
+            renderCalendar();
+            saveStateToLocalStorage();
+        }
+
+        function updateCalendarDayDetails() {
+            const dateParts = appState.selectedDateStr.split('-');
+            const dateFormatted = `${parseInt(dateParts[2])} ${months[parseInt(dateParts[1]) - 1]} ${dateParts[0]}`;
+            
+            document.getElementById('calendar-selected-label').innerText = `Detail Tanggal: ${dateFormatted}`;
+
+            const bookingsActive = appState.rentals.filter(r => {
+                const date = new Date(appState.selectedDateStr);
+                const start = new Date(r.startDate);
+                const end = new Date(r.endDate);
+                return date >= start && date <= end;
+            });
+
+            const totalCapacity = 200;
+            const totalAvail = totalCapacity - bookingsActive.length;
+            document.getElementById('calendar-avail-count').innerText = `${totalAvail} Motor Tersedia`;
+
+            const container = document.getElementById('calendar-day-rentals-list');
+            container.innerHTML = '';
+
+            if (bookingsActive.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4 text-[10px] text-indigo-300">
+                        Tidak ada booking aktif di tanggal ini. Semua motor siap dipesan!
+                    </div>
+                `;
+                return;
+            }
+
+            bookingsActive.forEach(r => {
+                const row = document.createElement('div');
+                row.className = "flex justify-between items-center text-[11px] bg-indigo-900/40 p-2.5 rounded-xl border border-indigo-900";
+                row.innerHTML = `
+                    <div>
+                        <span class="font-extrabold text-white block">${r.scooterModel} (${r.scooterPlate})</span>
+                        <span class="text-[9px] text-indigo-300">Cust: ${r.customerName} | ${r.startDate} s/d ${r.endDate}</span>
+                    </div>
+                    <button onclick="openBookingDetailModal('${r.id}')" class="text-[9px] bg-amber-500/20 text-amber-300 hover:bg-amber-500 hover:text-indigo-950 transition-colors border border-amber-500/30 px-2 py-1 rounded font-black">
+                        Detail
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        
+        // Buka Detail Booking dari bar Gantt Chart
+        function openBookingDetailModal(rentalId) {
+            const r = appState.rentals.find(item => item.id === rentalId);
+            if (!r) return;
+
+            document.getElementById('booking-det-status').innerText = r.status === "Completed" ? "Selesai" : "Sedang Sewa";
+            document.getElementById('booking-det-status').className = r.status === "Completed" 
+                ? "text-[9px] bg-slate-100 text-slate-800 font-extrabold px-2.5 py-0.5 rounded-full"
+                : "text-[9px] bg-indigo-100 text-indigo-800 font-extrabold px-2.5 py-0.5 rounded-full";
+
+            document.getElementById('booking-det-motor').innerText = `${r.scooterModel} (${r.scooterPlate})`;
+            document.getElementById('booking-det-name').innerText = r.customerName;
+            document.getElementById('booking-det-phone').innerText = r.customerPhone;
+            document.getElementById('booking-det-start').innerText = r.startDate;
+            document.getElementById('booking-det-end').innerText = r.endDate;
+            document.getElementById('booking-det-total').innerText = formatRupiah(r.totalCost);
+            document.getElementById('booking-det-paymethod').innerText = r.paymentMethod;
+
+            // Integrasi Tombol Hubungi WhatsApp
+            const waBtn = document.getElementById('booking-det-wa-btn');
+            waBtn.onclick = function() {
+                shareInvoiceToWhatsApp(r);
+            };
+
+            // Integrasi Tombol Buka Invoice Internal
+            const invBtn = document.getElementById('booking-det-inv-btn');
+            invBtn.onclick = function() {
+                closeModal('modal-booking-detail');
+                openInternalInvoicePreview(r);
+            };
+
+            openModal('modal-booking-detail');
+        }
+
+        // Fungsi mengemas data penyewaan menjadi tautan publik & membuka WhatsApp
+        function shareInvoiceToWhatsApp(rental) {
+            // Kompresi objek rental ke string Base64 aman
+            const dataStr = JSON.stringify(rental);
+            const encodedData = btoa(unescape(encodeURIComponent(dataStr)));
+            
+            // Susun tautan penuh
+            const shareUrl = window.location.origin + window.location.pathname + '#invoice=' + encodeURIComponent(encodedData);
+            
+            // Bersihkan format nomor telp WA
+            const formattedNum = rental.customerPhone.replace(/\D/g, '');
+            let finalNum = formattedNum;
+            if (formattedNum.startsWith('0')) {
+                finalNum = '62' + formattedNum.substring(1);
+            }
+
+            const message = `Halo ${rental.customerName},\nBerikut adalah Nota Invoice Digital resmi untuk penyewaan motor ${rental.scooterModel} (${rental.scooterPlate}). Anda dapat melihat rincian biaya atau mendownload dokumen PDF melalui link berikut:\n\n${shareUrl}\n\nMatur Suksma, ScooterEase PRO Bali.`;
+            
+            window.open(`https://wa.me/${finalNum}?text=${encodeURIComponent(message)}`, '_blank');
+            showToast("Tautan Invoice berhasil disiapkan untuk WhatsApp!");
+        }
+
+        // Membuka pratinjau invoice di dalam aplikasi
+        function openInternalInvoicePreview(rental) {
+            // Tampilkan Invoice Publik Standalone tapi dengan opsi kembali ke Aplikasi Utama
+            document.getElementById('main-app-container').classList.add('hidden');
+            document.getElementById('public-invoice-wrapper').classList.remove('hidden');
+            document.getElementById('public-invoice-wrapper').classList.add('flex');
+            
+            const backBtn = document.getElementById('pub-inv-back-app-btn');
+            backBtn.classList.remove('hidden');
+            
+            renderInvoiceData(rental);
+        }
+
+        // Keluar dari Mode Invoice dan kembali ke menu App internal
+        function exitPublicInvoiceMode() {
+            // Bersihkan hash agar URL kembali bersih
+            window.location.hash = '';
+            document.getElementById('public-invoice-wrapper').classList.add('hidden');
+            document.getElementById('public-invoice-wrapper').classList.remove('flex');
+            document.getElementById('main-app-container').classList.remove('hidden');
+            renderApp();
+        }
+
+        // Memasukkan detail sewa ke dalam template visual invoice
+        function renderInvoiceData(r) {
+            document.getElementById('pub-inv-status').innerText = r.status === "Completed" ? "Selesai" : "Aktif";
+            document.getElementById('pub-inv-status').className = r.status === "Completed"
+                ? "text-[9px] bg-slate-100 text-slate-800 border border-slate-200 px-2 py-0.5 rounded-full font-black uppercase"
+                : "text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-100 px-2 py-0.5 rounded-full font-black uppercase";
+            
+            document.getElementById('pub-inv-no').innerText = `#INV-${r.id}-${r.startDate.replace(/-/g,'')}`;
+            document.getElementById('pub-inv-cust-name').innerText = r.customerName;
+            document.getElementById('pub-inv-cust-phone').innerText = r.customerPhone;
+            document.getElementById('pub-inv-date-start').innerText = r.startDate;
+            document.getElementById('pub-inv-date-end').innerText = r.endDate;
+            document.getElementById('pub-inv-paymethod').innerText = r.paymentMethod;
+
+            // Rincian Biaya
+            document.getElementById('pub-inv-calc-base').innerText = formatRupiah(r.ratePerDay * r.duration);
+            document.getElementById('pub-inv-calc-addon').innerText = formatRupiah(r.addonsCost);
+            document.getElementById('pub-inv-calc-deposit').innerText = formatRupiah(r.deposit);
+            document.getElementById('pub-inv-calc-total').innerText = formatRupiah(r.totalCost + r.deposit);
+            document.getElementById('pub-inv-sign-cust').innerText = r.customerName;
+
+            // Rangkai isi tabel rincian
+            const tbody = document.getElementById('pub-inv-table-body');
+            tbody.innerHTML = '';
+
+            // Baris 1: Sewa Pokok Motor
+            const rowMotor = document.createElement('tr');
+            rowMotor.className = "border-b border-slate-50 text-slate-700 font-medium";
+            rowMotor.innerHTML = `
+                <td class="py-2.5">Sewa Unit ${r.scooterModel} (${r.scooterPlate})</td>
+                <td class="py-2.5 text-center">${r.duration} Hari</td>
+                <td class="py-2.5 text-right">${formatRupiah(r.ratePerDay)}</td>
+                <td class="py-2.5 text-right font-bold text-slate-800">${formatRupiah(r.ratePerDay * r.duration)}</td>
+            `;
+            tbody.appendChild(rowMotor);
+
+            // Baris 2: Tambahan Add-on jika ada
+            if (r.addonsDetails && r.addonsDetails.length > 0) {
+                const totalExtraPerDay = r.addonsCost / r.duration;
+                const rowAddon = document.createElement('tr');
+                rowAddon.className = "border-b border-slate-50 text-slate-500 font-medium";
+                rowAddon.innerHTML = `
+                    <td class="py-2.5 text-[9px]">Layanan Add-on: <span class="font-bold text-indigo-600">${r.addonsDetails.join(', ')}</span></td>
+                    <td class="py-2.5 text-center">${r.duration} Hari</td>
+                    <td class="py-2.5 text-right">${formatRupiah(totalExtraPerDay)}</td>
+                    <td class="py-2.5 text-right font-bold text-slate-700">${formatRupiah(r.addonsCost)}</td>
+                `;
+                tbody.appendChild(rowAddon);
+            }
+        }
+
+        // Mengunduh Halaman Invoice sebagai File PDF Resmi dengan Pustaka html2pdf.js
+        function downloadInvoicePDF() {
+            const element = document.getElementById('invoice-pdf-content');
+            const invoiceNo = document.getElementById('pub-inv-no').innerText;
+            const customerName = document.getElementById('pub-inv-cust-name').innerText;
+            
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     `Invoice-${customerName.replace(/\s+/g, '_')}-${invoiceNo}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            showToast("Sedang menyusun lembar PDF...");
+            html2pdf().set(opt).from(element).save().then(() => {
+                showToast("File Invoice PDF berhasil disimpan!");
+            }).catch(err => {
+                console.error("Gagal mendownload PDF:", err);
+                showToast("Terjadi kendala saat export PDF.", "error");
+            });
+        }
+
+        
+        // Filter kepemilikan armada
+        function filterScooterOwnership(type) {
+            appState.scooterOwnershipFilter = type;
+            const buttons = ['all', 'internal', 'vendor'];
+            
+            buttons.forEach(b => {
+                const el = document.getElementById(`scooter-filter-${b}`);
+                if (b === type) {
+                    el.className = "px-3 py-1.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white shadow-sm flex-shrink-0 transition-all";
+                } else {
+                    el.className = "px-3 py-1.5 rounded-full text-[10px] font-bold bg-white text-slate-500 border border-slate-100 flex-shrink-0 transition-all";
+                }
+            });
+
+            renderScooterTab();
+            saveStateToLocalStorage();
+        }
+
+        // Render tab armada motor
+        function renderScooterTab() {
+            const container = document.getElementById('scooter-list-container');
+            container.innerHTML = '';
+
+            const searchVal = document.getElementById('scooter-search-input').value.toLowerCase();
+            
+            let filtered = appState.scooters.filter(s => {
+                const matchesSearch = s.model.toLowerCase().includes(searchVal) || 
+                                      s.plate.toLowerCase().includes(searchVal) || 
+                                      s.vendor.toLowerCase().includes(searchVal);
+                
+                if (appState.scooterOwnershipFilter === 'all') return matchesSearch;
+                if (appState.scooterOwnershipFilter === 'internal') return matchesSearch && s.vendor === 'Internal';
+                if (appState.scooterOwnershipFilter === 'vendor') return matchesSearch && s.vendor !== 'Internal';
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-xs text-slate-400">Tidak ada armada motor ditemukan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(s => {
+                let badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-100';
+                if (s.status === 'Rented') badgeClass = 'bg-amber-50 text-amber-800 border-amber-100';
+                else if (s.status === 'Maintenance') badgeClass = 'bg-rose-50 text-rose-800 border-rose-100';
+
+                let vendorTag = `<span class="text-[8px] font-bold text-slate-400">Milik Sendiri</span>`;
+                if (s.vendor !== 'Internal') {
+                    vendorTag = `<span class="text-[8px] bg-amber-50 text-amber-700 border border-amber-100 px-1.5 py-0.5 rounded font-black">Vendor: ${s.vendor} (${s.vendorShare}%)</span>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-150 p-3.5 rounded-2xl shadow-sm flex justify-between items-center";
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-black text-slate-800">${s.model}</span>
+                            <span class="text-[9px] px-1.5 py-0.2 rounded border ${badgeClass}">${s.status}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                            <span class="font-extrabold">${s.plate}</span>
+                            <span>•</span>
+                            <span>Odo: ${s.km.toLocaleString()} km</span>
+                        </div>
+                        <div class="pt-0.5">
+                            ${vendorTag}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-end gap-1.5">
+                        <span class="text-xs font-black text-indigo-950">${formatRupiah(s.rate)}/hari</span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="openEditScooterModal('${s.id}')" class="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button onclick="openDeleteScooterModal('${s.id}')" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                            <select onchange="changeScooterStatus('${s.id}', this.value)" class="text-[10px] border border-slate-200 rounded-lg p-1 bg-slate-50 text-slate-600 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                <option value="Ready" ${s.status === 'Ready' ? 'selected' : ''}>Ready</option>
+                                <option value="Rented" ${s.status === 'Rented' ? 'selected' : ''}>Disewa</option>
+                                <option value="Maintenance" ${s.status === 'Maintenance' ? 'selected' : ''}>Servis</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function changeScooterStatus(scooterId, newStatus) {
+            const idx = appState.scooters.findIndex(s => s.id === scooterId);
+            if (idx !== -1) {
+                appState.scooters[idx].status = newStatus;
+                showToast(`Status ${appState.scooters[idx].plate} diubah ke ${newStatus}`);
+                renderApp();
+                saveStateToLocalStorage();
+            }
+        }
+
+        function openAddScooterModal() {
+            document.getElementById('scooter-modal-title').innerText = "Tambah Unit Armada Baru";
+            document.getElementById('scooter-form-id').value = "";
+            document.getElementById('scooter-crud-form').reset();
+            
+            document.getElementById('owner-internal').checked = true;
+            toggleVendorFormFields();
+            
+            openModal('modal-scooter-form');
+        }
+
+        function openEditScooterModal(scooterId) {
+            const s = appState.scooters.find(item => item.id === scooterId);
+            if (!s) return;
+
+            document.getElementById('scooter-modal-title').innerText = "Edit Detail Unit Motor";
+            document.getElementById('scooter-form-id').value = s.id;
+            document.getElementById('new-scooter-model').value = s.model;
+            document.getElementById('new-scooter-plate').value = s.plate;
+            document.getElementById('new-scooter-km').value = s.km;
+            document.getElementById('new-scooter-rate').value = s.rate;
+
+            if (s.vendor === 'Internal') {
+                document.getElementById('owner-internal').checked = true;
+            } else {
+                document.getElementById('owner-vendor').checked = true;
+                document.getElementById('new-scooter-vendor-name').value = s.vendor;
+                document.getElementById('new-scooter-vendor-share').value = s.vendorShare;
+            }
+
+            toggleVendorFormFields();
+            openModal('modal-scooter-form');
+        }
+
+        function handleScooterSubmit(e) {
+            e.preventDefault();
+
+            const formId = document.getElementById('scooter-form-id').value;
+            const model = document.getElementById('new-scooter-model').value;
+            const plate = document.getElementById('new-scooter-plate').value.toUpperCase();
+            const km = parseInt(document.getElementById('new-scooter-km').value);
+            const rate = parseInt(document.getElementById('new-scooter-rate').value);
+
+            const isVendor = document.getElementById('owner-vendor').checked;
+            const vendorName = isVendor ? document.getElementById('new-scooter-vendor-name').value : 'Internal';
+            const vendorShare = isVendor ? parseInt(document.getElementById('new-scooter-vendor-share').value) : 0;
+
+            if (formId) {
+                const idx = appState.scooters.findIndex(s => s.id === formId);
+                if (idx !== -1) {
+                    appState.scooters[idx].model = model;
+                    appState.scooters[idx].plate = plate;
+                    appState.scooters[idx].km = km;
+                    appState.scooters[idx].rate = rate;
+                    appState.scooters[idx].vendor = vendorName;
+                    appState.scooters[idx].vendorShare = vendorShare;
+                    showToast(`Unit ${plate} berhasil diperbarui.`);
+                }
+            } else {
+                const newId = 'S' + (Math.max(...appState.scooters.map(s => parseInt(s.id.substring(1)))) + 1);
+                appState.scooters.push({
+                    id: newId,
+                    model: model,
+                    plate: plate,
+                    status: 'Ready',
+                    rate: rate,
+                    km: km,
+                    fuel: 'Full',
+                    vendor: vendorName,
+                    vendorShare: vendorShare
+                });
+                showToast(`Unit ${model} berhasil ditambahkan ke armada.`);
+            }
+
+            closeModal('modal-scooter-form');
+            renderApp();
+            saveStateToLocalStorage();
+        }
+
+        let scooterIdToDelete = "";
+        function openDeleteScooterModal(scooterId) {
+            const s = appState.scooters.find(item => item.id === scooterId);
+            if (!s) return;
+
+            scooterIdToDelete = scooterId;
+            document.getElementById('delete-modal-msg').innerText = `Apakah Anda yakin ingin menghapus motor ${s.model} (${s.plate}) dari sistem database?`;
+            
+            document.getElementById('delete-confirm-btn').onclick = function() {
+                executeDeleteScooter();
+            };
+
+            openModal('modal-confirm-delete');
+        }
+
+        function executeDeleteScooter() {
+            if (!scooterIdToDelete) return;
+
+            const idx = appState.scooters.findIndex(s => s.id === scooterIdToDelete);
+            if (idx !== -1) {
+                const deletedPlate = appState.scooters[idx].plate;
+                appState.scooters.splice(idx, 1);
+                showToast(`Unit ${deletedPlate} telah dihapus.`);
+            }
+
+            closeModal('modal-confirm-delete');
+            renderApp();
+            saveStateToLocalStorage();
+            scooterIdToDelete = "";
+        }
+
+        
+        // Filter log sewa
+        function filterRentals(status) {
+            appState.rentalFilter = status;
+            const actBtn = document.getElementById('rental-filter-active');
+            const compBtn = document.getElementById('rental-filter-completed');
+            
+            if (status === 'active') {
+                actBtn.className = "flex-1 py-1.5 text-center text-xs font-black rounded-lg bg-slate-900 text-white transition-all shadow";
+                compBtn.className = "flex-1 py-1.5 text-center text-xs font-bold text-slate-400 transition-all";
+            } else {
+                actBtn.className = "flex-1 py-1.5 text-center text-xs font-bold text-slate-400 transition-all";
+                compBtn.className = "flex-1 py-1.5 text-center text-xs font-black rounded-lg bg-slate-900 text-white transition-all shadow";
+            }
+
+            renderRentalsTab();
+            saveStateToLocalStorage();
+        }
+
+        // Render tab log sewa
+        function renderRentalsTab() {
+            const container = document.getElementById('rentals-list-container');
+            container.innerHTML = '';
+
+            const targetStatus = appState.rentalFilter === 'active' ? 'Active' : 'Completed';
+            const filtered = appState.rentals.filter(r => r.status === targetStatus);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-xs text-slate-400">Tidak ada log penyewaan berstatus ${targetStatus === 'Active' ? 'Sedang Sewa' : 'Selesai'}.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(r => {
+                const isCompleted = r.status === 'Completed';
+                
+                let addonBadgeHTML = "";
+                if (r.addonsDetails && r.addonsDetails.length > 0) {
+                    addonBadgeHTML = r.addonsDetails.map(ad => `<span class="bg-indigo-50 border border-indigo-100 text-indigo-700 text-[8px] font-black px-1.5 py-0.2 rounded-full">${ad}</span>`).join(' ');
+                } else {
+                    addonBadgeHTML = `<span class="text-[9px] text-slate-400">Tanpa Aksesoris</span>`;
+                }
+
+                let splitHTML = "";
+                if (r.vendor !== 'Internal') {
+                    const vendorCut = (r.ratePerDay * r.duration) * (r.vendorShare / 100);
+                    const ownerCut = r.totalCost - vendorCut;
+                    splitHTML = `
+                        <div class="flex justify-between text-[9px] bg-amber-50 text-amber-900 p-1.5 rounded-lg border border-amber-100">
+                            <span>Bagi Hasil Vendor (${r.vendor}): <b>${formatRupiah(vendorCut)}</b></span>
+                            <span>Pak Made: <b>${formatRupiah(ownerCut)}</b></span>
+                        </div>
+                    `;
+                } else {
+                    splitHTML = `
+                        <div class="flex justify-between text-[9px] bg-slate-50 text-slate-600 p-1.5 rounded-lg">
+                            <span>Sewa Unit Sendiri (100% Laba Bersih Pak Made)</span>
+                        </div>
+                    `;
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-150 p-4 rounded-3xl shadow-sm space-y-3";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[9px] font-black px-2 py-0.5 rounded-full ${isCompleted ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-800 border border-amber-100'}">
+                                ${isCompleted ? 'Selesai' : 'Sedang Sewa'}
+                            </span>
+                            <h4 class="text-xs font-black text-slate-800 mt-1.5">${r.scooterModel} (${r.scooterPlate})</h4>
+                            <p class="text-[11px] text-slate-500 font-semibold">Penyewa: ${r.customerName} (${r.customerPhone})</p>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-xs font-black text-slate-800">${formatRupiah(r.totalCost)}</span>
+                            <div class="flex gap-2 mt-1">
+                                <button onclick="openInternalInvoicePreview(${JSON.stringify(r).replace(/"/g, '&quot;')})" class="text-[9px] text-indigo-600 font-bold hover:underline flex items-center gap-0.5">
+                                    Invoice
+                                </button>
+                                <button onclick="openDeleteRentalModal('${r.id}')" class="text-[9px] text-rose-500 font-bold hover:underline flex items-center gap-0.5">
+                                    Batalkan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1 items-center">
+                        <span class="text-[8px] font-black text-slate-400 uppercase tracking-widest mr-1">Extra:</span>
+                        ${addonBadgeHTML}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-400 font-medium pt-2 border-t border-slate-50">
+                        <div>
+                            <span class="block">Tgl Keluar:</span>
+                            <span class="text-slate-700 font-bold">${r.startDate}</span>
+                        </div>
+                        <div>
+                            <span class="block">${isCompleted ? 'Tgl Kembali:' : 'Estimasi Kembali:'}</span>
+                            <span class="text-slate-700 font-bold">${r.endDate}</span>
+                        </div>
+                    </div>
+
+                    ${splitHTML}
+
+                    ${!isCompleted ? `
+                    <div class="pt-1">
+                        <button onclick="openCheckinModal('${r.id}')" class="w-full py-2 bg-indigo-600 text-white rounded-xl text-[10px] font-black hover:bg-indigo-700 transition-colors shadow-sm">
+                            Kembalikan Motor (Check-In)
+                        </button>
+                    </div>
+                    ` : `
+                    <div class="bg-slate-50 p-2.5 rounded-xl text-[9px] text-slate-500 space-y-1">
+                        <div class="flex justify-between">
+                            <span>Denda Keterlambatan:</span>
+                            <span class="font-bold text-slate-800">${formatRupiah(r.penalty)}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Biaya Kerusakan/Lain:</span>
+                            <span class="font-bold text-slate-800">${formatRupiah(r.damage)}</span>
+                        </div>
+                    </div>
+                    `}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        let rentalIdToDelete = "";
+        function openDeleteRentalModal(rentalId) {
+            const r = appState.rentals.find(item => item.id === rentalId);
+            if (!r) return;
+
+            rentalIdToDelete = rentalId;
+            document.getElementById('delete-modal-msg').innerText = `Apakah Anda yakin ingin membatalkan transaksi sewa untuk ${r.customerName} (${r.scooterModel})? Status motor akan otomatis diatur kembali menjadi Ready.`;
+            
+            document.getElementById('delete-confirm-btn').onclick = function() {
+                executeDeleteRental();
+            };
+
+            openModal('modal-confirm-delete');
+        }
+
+        function executeDeleteRental() {
+            if (!rentalIdToDelete) return;
+
+            const idx = appState.rentals.findIndex(r => r.id === rentalIdToDelete);
+            if (idx !== -1) {
+                const targetRental = appState.rentals[idx];
+                
+                if (targetRental.status === 'Active') {
+                    const scIdx = appState.scooters.findIndex(s => s.id === targetRental.scooterId);
+                    if (scIdx !== -1) {
+                        appState.scooters[scIdx].status = 'Ready';
+                    }
+                }
+
+                const tIdx = appState.transactions.findIndex(t => t.description.includes(targetRental.customerName));
+                if (tIdx !== -1) {
+                    appState.transactions.splice(tIdx, 1);
+                }
+
+                appState.rentals.splice(idx, 1);
+                showToast("Sewa berhasil dibatalkan.");
+            }
+
+            closeModal('modal-confirm-delete');
+            renderApp();
+            saveStateToLocalStorage();
+            rentalIdToDelete = "";
+        }
+
+        
+        // Render tab keuangan pembukuan kas
+        function renderFinanceTab() {
+            const container = document.getElementById('transactions-container');
+            container.innerHTML = '';
+
+            let kotorSum = 0;
+            let vendorSplitSum = 0;
+            let expenseSum = 0;
+
+            let addonHelm = 0;
+            let addonHolder = 0;
+            let addonRaincoat = 0;
+            let addonWifi = 0;
+
+            appState.transactions.forEach(t => {
+                if (t.type === 'income') {
+                    kotorSum += t.amount;
+                    vendorSplitSum += t.vendorSharePortion;
+                    
+                    if (t.description.toLowerCase().includes('helm')) addonHelm += t.addonPortion;
+                    if (t.description.toLowerCase().includes('holder')) addonHolder += t.addonPortion;
+                    if (t.description.toLowerCase().includes('jas')) addonRaincoat += t.addonPortion;
+                    if (t.description.toLowerCase().includes('wifi')) addonWifi += t.addonPortion;
+                } else {
+                    expenseSum += t.amount;
+                }
+            });
+
+            const sisaKasBersih = kotorSum - vendorSplitSum - expenseSum;
+
+            document.getElementById('finance-total-balance').innerText = formatRupiah(sisaKasBersih);
+            document.getElementById('finance-income-val').innerText = formatRupiah(kotorSum);
+            document.getElementById('finance-vendor-val').innerText = formatRupiah(vendorSplitSum);
+            document.getElementById('finance-expense-val').innerText = formatRupiah(expenseSum);
+
+            document.getElementById('addon-income-helm').innerText = formatRupiah(addonHelm);
+            document.getElementById('addon-income-holder').innerText = formatRupiah(addonHolder);
+            document.getElementById('addon-income-raincoat').innerText = formatRupiah(addonRaincoat);
+            document.getElementById('addon-income-wifi').innerText = formatRupiah(addonWifi);
+
+            const isOwner = appState.currentRole === 'owner';
+            const disclaimer = document.getElementById('finance-mode-tag');
+            if (disclaimer) {
+                if (isOwner) {
+                    disclaimer.innerText = "Full Owner Access";
+                    disclaimer.className = "text-[9px] bg-indigo-100 px-2 py-0.5 rounded text-indigo-800 font-bold";
+                } else {
+                    disclaimer.innerText = "Tampilan Terbatas (Staff)";
+                    disclaimer.className = "text-[9px] bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-bold";
+                }
+            }
+
+            if (appState.transactions.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-xs text-slate-400 bg-white rounded-2xl border border-slate-150">
+                        Belum ada transaksi kas tercatat.
+                    </div>
+                `;
+                return;
+            }
+
+            appState.transactions.slice().reverse().forEach(t => {
+                const isIncome = t.type === 'income';
+                const row = document.createElement('div');
+                row.className = "bg-white border border-slate-100 p-3 rounded-2xl flex justify-between items-center text-xs shadow-sm";
+                row.innerHTML = `
+                    <div class="space-y-0.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[8px] font-bold px-1.5 py-0.2 rounded ${isIncome ? 'bg-indigo-50 text-indigo-800 border border-indigo-100' : 'bg-rose-50 text-rose-800 border border-rose-100'}">
+                                ${isIncome ? 'Kas Masuk' : 'Kas Keluar'}
+                            </span>
+                            <span class="text-[9px] text-slate-400">${t.date}</span>
+                        </div>
+                        <p class="font-bold text-slate-800 text-[11px]">${t.category} <span class="font-medium text-slate-400">(${t.description})</span></p>
+                        ${t.vendorName !== 'Internal' ? `<p class="text-[8px] text-amber-700 font-extrabold">Setoran Vendor: ${formatRupiah(t.vendorSharePortion)}</p>` : ''}
+                    </div>
+                    <span class="font-black text-[11px] ${isIncome ? 'text-indigo-600' : 'text-rose-600'}">
+                        ${isIncome ? '+' : '-'} ${formatRupiah(t.amount)}
+                    </span>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Buka tutup modal helpers
+        function openModal(modalId) {
+            const m = document.getElementById(modalId);
+            m.classList.remove('hidden');
+            setTimeout(() => {
+                m.classList.remove('opacity-0');
+                m.querySelector('.transform').classList.remove('translate-y-full');
+                m.querySelector('.transform').classList.remove('scale-95');
+            }, 50);
+        }
+
+        function closeModal(modalId) {
+            const m = document.getElementById(modalId);
+            m.classList.add('opacity-0');
+            m.querySelector('.transform').classList.add('translate-y-full');
+            m.querySelector('.transform').classList.add('scale-95');
+            setTimeout(() => {
+                m.classList.add('hidden');
+            }, 300);
+        }
+
+        
+        // Buka form check-out baru
+        function openCheckoutModal() {
+            const selectEl = document.getElementById('checkout-scooter-id');
+            selectEl.innerHTML = '';
+
+            const available = appState.scooters.filter(s => s.status === 'Ready');
+            if (available.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.innerText = "Tidak ada motor ready";
+                selectEl.appendChild(opt);
+                return;
+            }
+
+            available.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.innerText = `${s.plate} - ${s.model} (${formatRupiah(s.rate)}/hr)`;
+                selectEl.appendChild(opt);
+            });
+
+            onCheckoutMotorChanged();
+            openModal('modal-checkout');
+        }
+
+        function onCheckoutMotorChanged() {
+            const selectEl = document.getElementById('checkout-scooter-id');
+            const selectedId = selectEl.value;
+            const scooter = appState.scooters.find(s => s.id === selectedId);
+            
+            if (!scooter) return;
+
+            document.getElementById('checkout-price-per-day').value = scooter.rate;
+            document.getElementById('checkout-km-start').value = scooter.km;
+
+            const previewBox = document.getElementById('checkout-vendor-preview');
+            if (scooter.vendor !== 'Internal') {
+                previewBox.innerHTML = `⚠️ Unit milik vendor: <b>${scooter.vendor}</b> (Setoran bagi hasil sebesar <b>${scooter.vendorShare}%</b>).`;
+                previewBox.classList.remove('hidden');
+            } else {
+                previewBox.classList.add('hidden');
+            }
+
+            calculateEstimatedRentalCost();
+        }
+
+        function calculateEstimatedRentalCost() {
+            const duration = parseInt(document.getElementById('checkout-duration').value) || 1;
+            const rate = parseInt(document.getElementById('checkout-price-per-day').value) || 0;
+
+            const baseCost = duration * rate;
+
+            let addonSum = 0;
+            if (document.getElementById('add-helm').checked) addonSum += 10000;
+            if (document.getElementById('add-holder').checked) addonSum += 5000;
+            if (document.getElementById('add-raincoat').checked) addonSum += 5000;
+            if (document.getElementById('add-wifi').checked) addonSum += 25000;
+
+            const totalAddonsCost = addonSum * duration;
+
+            document.getElementById('checkout-base-calc').innerText = formatRupiah(baseCost);
+            document.getElementById('checkout-addon-calc').innerText = formatRupiah(totalAddonsCost);
+            document.getElementById('checkout-total-calc').innerText = formatRupiah(baseCost + totalAddonsCost);
+        }
+
+        function handleCheckout(e) {
+            e.preventDefault();
+
+            const selectEl = document.getElementById('checkout-scooter-id');
+            const selectedId = selectEl.value;
+            const scooter = appState.scooters.find(s => s.id === selectedId);
+
+            if (!scooter) {
+                showToast("Pilihlah salah satu armada motor!", "error");
+                return;
+            }
+
+            const customerName = document.getElementById('checkout-customer-name').value;
+            const customerPhone = document.getElementById('checkout-customer-phone').value;
+            const duration = parseInt(document.getElementById('checkout-duration').value);
+            const ratePerDay = parseInt(document.getElementById('checkout-price-per-day').value);
+            const deposit = parseInt(document.getElementById('checkout-deposit').value);
+            const kmStart = parseInt(document.getElementById('checkout-km-start').value);
+            const paymentMethod = document.getElementById('checkout-payment-method').value;
+
+            const addonsDetails = [];
+            let addonSum = 0;
+            if (document.getElementById('add-helm').checked) { addonsDetails.push('Helm Premium'); addonSum += 10000; }
+            if (document.getElementById('add-holder').checked) { addonsDetails.push('Phone Holder'); addonSum += 5000; }
+            if (document.getElementById('add-raincoat').checked) { addonsDetails.push('Jas Hujan'); addonSum += 5000; }
+            if (document.getElementById('add-wifi').checked) { addonsDetails.push('Pocket Wi-Fi'); addonSum += 25000; }
+
+            const addonsCost = addonSum * duration;
+            const totalCost = (ratePerDay * duration) + addonsCost;
+
+            const start = new Date();
+            const end = new Date();
+            end.setDate(start.getDate() + duration);
+
+            const startDateStr = start.toISOString().substring(0, 10);
+            const endDateStr = end.toISOString().substring(0, 10);
+
+            const vendorSharePortion = scooter.vendor === 'Internal' ? 0 : (ratePerDay * duration) * (scooter.vendorShare / 100);
+
+            scooter.status = 'Rented';
+            scooter.km = kmStart;
+
+            const newRentalId = 'R' + (Math.max(...appState.rentals.map(r => parseInt(r.id.substring(1)))) + 1);
+            const newRental = {
+                id: newRentalId,
+                scooterId: scooter.id,
+                scooterModel: scooter.model,
+                scooterPlate: scooter.plate,
+                customerName: customerName,
+                customerPhone: customerPhone,
+                duration: duration,
+                ratePerDay: ratePerDay,
+                addonsCost: addonsCost,
+                addonsDetails: addonsDetails,
+                totalCost: totalCost,
+                deposit: deposit,
+                paymentMethod: paymentMethod,
+                kmStart: kmStart,
+                kmEnd: null,
+                startDate: startDateStr,
+                endDate: endDateStr,
+                status: 'Active',
+                vendor: scooter.vendor,
+                vendorShare: scooter.vendorShare,
+                penalty: 0,
+                damage: 0,
+                returnDeposit: true
+            };
+            appState.rentals.push(newRental);
+
+            appState.transactions.push({
+                id: 'T' + (appState.transactions.length + 1),
+                type: 'income',
+                category: 'Sewa Motor',
+                amount: totalCost,
+                date: startDateStr,
+                description: `Penyewaan oleh ${customerName}`,
+                addonPortion: addonsCost,
+                vendorSharePortion: vendorSharePortion,
+                vendorName: scooter.vendor
+            });
+
+            closeModal('modal-checkout');
+            showToast(`${scooter.model} berhasil diserahkan ke ${customerName}`);
+            document.getElementById('checkout-form').reset();
+            renderApp();
+            saveStateToLocalStorage();
+        }
+
+        // Buka form check-in pengembalian
+        function openCheckinModal(rentalId) {
+            const r = appState.rentals.find(item => item.id === rentalId);
+            if (!r) return;
+
+            document.getElementById('checkin-rental-id').value = r.id;
+            document.getElementById('checkin-info-motor').innerText = `${r.scooterModel} (${r.scooterPlate})`;
+            document.getElementById('checkin-info-customer').innerText = `Cust: ${r.customerName}`;
+            
+            document.getElementById('checkin-km-end').value = r.kmStart + 120;
+
+            calculateReturnSummary();
+            openModal('modal-checkin');
+        }
+
+        function calculateReturnSummary() {
+            const penalty = parseInt(document.getElementById('checkin-penalty').value) || 0;
+            const damage = parseInt(document.getElementById('checkin-damage').value) || 0;
+            const extra = penalty + damage;
+
+            document.getElementById('checkin-additional-calc').innerText = formatRupiah(extra);
+        }
+
+        function handleCheckin(e) {
+            e.preventDefault();
+
+            const rentalId = document.getElementById('checkin-rental-id').value;
+            const kmEnd = parseInt(document.getElementById('checkin-km-end').value);
+            const fuelEnd = document.getElementById('checkin-fuel-end').value;
+            const penalty = parseInt(document.getElementById('checkin-penalty').value) || 0;
+            const damage = parseInt(document.getElementById('checkin-damage').value) || 0;
+            const returnDeposit = document.getElementById('checkin-return-deposit').checked;
+
+            const rentalIdx = appState.rentals.findIndex(r => r.id === rentalId);
+            const r = appState.rentals[rentalIdx];
+
+            r.status = 'Completed';
+            r.kmEnd = kmEnd;
+            r.penalty = penalty;
+            r.damage = damage;
+            r.returnDeposit = returnDeposit;
+
+            const scooterIdx = appState.scooters.findIndex(s => s.id === r.scooterId);
+            const scooter = appState.scooters[scooterIdx];
+            
+            scooter.status = 'Ready';
+            scooter.km = kmEnd;
+            scooter.fuel = fuelEnd === 'Full' ? 'Full' : (fuelEnd === 'Half' ? 'Half' : 'Low');
+
+            const extraTotal = penalty + damage;
+            const todayStr = new Date().toISOString().substring(0, 10);
+            
+            if (extraTotal > 0) {
+                appState.transactions.push({
+                    id: 'T' + (appState.transactions.length + 1),
+                    type: 'income',
+                    category: 'Lainnya',
+                    amount: extraTotal,
+                    date: todayStr,
+                    description: `Denda kembali unit ${r.scooterPlate}`,
+                    addonPortion: 0,
+                    vendorSharePortion: 0,
+                    vendorName: 'Internal'
+                });
+            }
+
+            closeModal('modal-checkin');
+            showToast(`Pengembalian motor ${scooter.plate} berhasil dicatat.`);
+            document.getElementById('checkin-form').reset();
+            renderApp();
+            saveStateToLocalStorage();
+        }
+
+        function toggleVendorFormFields() {
+            const isVendor = document.getElementById('owner-vendor').checked;
+            const vendorFields = document.getElementById('vendor-fields');
+            
+            if (isVendor) {
+                vendorFields.classList.remove('hidden');
+                document.getElementById('new-scooter-vendor-name').setAttribute('required', 'true');
+            } else {
+                vendorFields.classList.add('hidden');
+                document.getElementById('new-scooter-vendor-name').removeAttribute('required');
+            }
+        }
+    </script>
+</body>
+</html>
